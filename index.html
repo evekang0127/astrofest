@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASTROFEST 2026 — 우주 공학 축제</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0e1a;
+  --bg-2: #111726;
+  --surface: #161e30;
+  --surface-2: #1d2740;
+  --border: rgba(255,255,255,0.08);
+  --border-hover: rgba(99,102,241,0.5);
+  --primary: #6366f1;
+  --primary-dim: rgba(99,102,241,0.12);
+  --primary-dark: #4f46e5;
+  --secondary: #06b6d4;
+  --secondary-dim: rgba(6,182,212,0.12);
+  --accent: #f59e0b;
+  --accent-dim: rgba(245,158,11,0.12);
+  --success: #10b981;
+  --text: #e2e8f0;
+  --text-mute: #7c8ba5;
+  --text-dim: #4a5a78;
+  --danger: #ef4444;
+  --r: 8px;
+  --r-lg: 16px;
+  --max: 1100px;
+}
+:root.light {
+  --bg: #f0f4ff;
+  --bg-2: #e6ecf8;
+  --surface: #ffffff;
+  --surface-2: #f3f7ff;
+  --border: rgba(0,0,0,0.08);
+  --border-hover: rgba(99,102,241,0.5);
+  --text: #1a1e2a;
+  --text-mute: #5a6275;
+  --text-dim: #9ba3b8;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { font-family:'Inter',system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; -webkit-font-smoothing:antialiased; overflow-x:hidden; transition:background .3s,color .3s; }
+body::before { content:''; position:fixed; inset:0; z-index:0; pointer-events:none; background:
+  radial-gradient(ellipse 500px 300px at 15% 0%, rgba(99,102,241,0.08), transparent),
+  radial-gradient(ellipse 400px 250px at 85% 30%, rgba(6,182,212,0.06), transparent),
+  radial-gradient(ellipse 350px 500px at 50% 100%, rgba(245,158,11,0.04), transparent); }
+a { color:inherit; text-decoration:none; cursor:pointer; }
+.btn { display:inline-flex; align-items:center; gap:.4rem; padding:.55rem 1.1rem; border-radius:var(--r); font-size:.88rem; font-weight:600; cursor:pointer; border:none; font-family:inherit; transition:all .15s; }
+.btn-primary { background:linear-gradient(135deg,var(--primary),var(--primary-dark)); color:#fff; }
+.btn-primary:hover { box-shadow:0 2px 16px rgba(99,102,241,0.3); }
+.btn-ghost { background:transparent; color:var(--text); border:1px solid var(--border); }
+.btn-ghost:hover { background:var(--primary-dim); border-color:var(--primary); }
+.btn-sm { padding:.4rem .85rem; font-size:.8rem; }
+
+/* 네비 */
+nav { position:sticky; top:0; z-index:100; background:rgba(15,17,23,0.88); backdrop-filter:blur(12px); border-bottom:1px solid var(--border); }
+.light nav { background:rgba(247,248,252,0.88); }
+nav .inner { max-width:var(--max); margin:0 auto; padding:.85rem 1.5rem; display:flex; align-items:center; justify-content:space-between; }
+nav .brand { font-weight:700; font-size:1.05rem; display:flex; align-items:center; gap:.5rem; cursor:pointer; }
+nav .brand .logo { width:26px; height:26px; background:var(--primary); border-radius:var(--r); display:flex; align-items:center; justify-content:center; font-size:.65rem; color:#fff; font-family:'JetBrains Mono',monospace; }
+nav .brand span { color:var(--text-mute); font-weight:400; }
+nav ul { display:flex; gap:1.25rem; list-style:none; }
+nav ul a { color:var(--text-mute); font-size:.88rem; font-weight:500; transition:color .2s; }
+nav ul a:hover { color:var(--primary); }
+nav .actions { display:flex; gap:.4rem; align-items:center; }
+@media(max-width:768px){ nav ul{display:none;} }
+
+/* 히어로 */
+.hero { padding:3rem 1.5rem 2rem; position:relative; }
+.hero .inner { max-width:var(--max); margin:0 auto; display:grid; grid-template-columns:1fr 360px; gap:2.5rem; align-items:center; }
+@media(max-width:900px){ .hero .inner{grid-template-columns:1fr;} .hero .visual{display:none;} }
+.hero .tag { display:inline-flex; align-items:center; gap:.4rem; font-size:.82rem; color:var(--primary); margin-bottom:1.2rem; padding:.25rem .7rem; background:var(--primary-dim); border:1px solid var(--border-hover); border-radius:999px; font-weight:500; }
+.hero .tag .dot { width:6px; height:6px; background:var(--secondary); border-radius:50%; animation:pulse 2s ease-in-out infinite; box-shadow:0 0 8px var(--secondary); }
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+.hero h1 { font-size:2.4rem; font-weight:700; line-height:1.2; margin-bottom:.8rem; }
+.hero h1 .gr { background:linear-gradient(135deg,var(--primary),var(--secondary)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.hero .sub { font-size:1rem; color:var(--text-mute); max-width:440px; margin-bottom:1.5rem; }
+.countdown { display:flex; gap:.5rem; margin-bottom:1.2rem; }
+.cd { display:flex; flex-direction:column; align-items:center; background:var(--surface); border:1px solid var(--border); border-radius:var(--r); padding:.55rem .7rem; min-width:52px; }
+.cd-n { font-family:'JetBrains Mono',monospace; font-size:1.4rem; font-weight:700; }
+.cd-n.sec { background:linear-gradient(135deg,var(--accent),var(--secondary)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.cd-l { font-size:.62rem; color:var(--text-dim); margin-top:.1rem; }
+.hero .info { display:flex; gap:1.5rem; margin-bottom:1.2rem; font-size:.9rem; }
+.hero .info .lbl { color:var(--text-dim); margin-right:.3rem; font-size:.8rem; }
+.hero .info .go { color:var(--success); font-weight:600; }
+.hero .actions { display:flex; gap:.6rem; flex-wrap:wrap; }
+.hero .visual { border-radius:var(--r-lg); overflow:hidden; border:1px solid var(--border); }
+.hero .visual video { width:100%; height:270px; object-fit:cover; display:block; }
+
+/* 섹션 */
+section { padding:2.5rem 1.5rem; }
+.section-inner { max-width:var(--max); margin:0 auto; }
+.section-head { margin-bottom:1.2rem; }
+.section-head .label { font-size:.75rem; color:var(--secondary); font-weight:600; }
+.section-head h2 { font-size:1.5rem; font-weight:700; margin-top:.2rem; }
+
+/* 필터 */
+.filters { display:flex; gap:.4rem; flex-wrap:wrap; align-items:center; margin-bottom:1.2rem; }
+.fbtn { padding:.35rem .8rem; border-radius:var(--r); font-size:.8rem; font-weight:600; cursor:pointer; border:1px solid var(--border); background:var(--surface); color:var(--text-mute); font-family:inherit; transition:all .15s; }
+.fbtn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+.fbtn:hover { border-color:var(--primary); }
+.search { background:var(--surface); border:1px solid var(--border); border-radius:var(--r); padding:.35rem .7rem; color:var(--text); font-family:inherit; font-size:.8rem; margin-left:auto; min-width:120px; }
+.search:focus { outline:none; border-color:var(--primary); }
+
+/* 카드 */
+.card-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; }
+@media(max-width:1024px){.card-grid{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:600px){.card-grid{grid-template-columns:1fr;}}
+.card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg); padding:1.25rem; cursor:pointer; transition:all .2s; }
+.card:hover { border-color:var(--primary); background:var(--surface-2); transform:translateY(-2px); box-shadow:0 4px 20px rgba(99,102,241,0.1); }
+.card .badge { display:inline-block; font-size:.7rem; color:var(--secondary); background:var(--secondary-dim); padding:.2rem .5rem; border-radius:999px; margin-bottom:.5rem; font-weight:600; }
+.card h3 { font-size:1rem; font-weight:700; margin-bottom:.4rem; }
+.card p { font-size:.82rem; color:var(--text-mute); }
+.card .detail { font-size:.78rem; color:var(--text-dim); margin-top:.4rem; max-height:0; overflow:hidden; transition:max-height .3s; }
+.card:hover .detail { max-height:80px; }
+.card .learn { margin-top:.6rem; font-size:.82rem; font-weight:600; color:var(--accent); }
+
+/* 통계 */
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-top:1.5rem; }
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr);}}
+.stat { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg); padding:1.25rem; text-align:center; }
+.stat .n { font-size:1.8rem; font-weight:700; }
+.stat.live { border-color:var(--success); }
+.stat.live .n { background:linear-gradient(135deg,var(--success),var(--secondary)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.stat .l { font-size:.8rem; color:var(--text-mute); margin-top:.2rem; }
+.live-pulse { animation:lp 2s ease-in-out infinite; }
+@keyframes lp{0%,100%{opacity:1;}50%{opacity:.5;}}
+
+/* 타임라인 */
+.timeline-scroll { display:flex; gap:1rem; overflow-x:auto; padding-bottom:.8rem; }
+.tday { flex:0 0 240px; background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg); padding:1.25rem; }
+.tday .dhead { margin-bottom:.8rem; padding-bottom:.8rem; border-bottom:1px solid var(--border); display:flex; align-items:baseline; gap:.5rem; }
+.tday .ddate { font-family:'JetBrains Mono',monospace; font-size:1.2rem; font-weight:700; }
+.tday .dday { font-size:.78rem; color:var(--text-mute); }
+.titem { display:flex; gap:.6rem; padding:.35rem 0; }
+.titem .ttime { font-family:'JetBrains Mono',monospace; font-size:.72rem; color:var(--text-dim); min-width:38px; }
+.titem .ttitle { font-size:.82rem; }
+.titem.hl .ttitle { color:var(--accent); font-weight:600; }
+
+/* 모달 */
+.modal-overlay { position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,0.6); backdrop-filter:blur(6px); display:none; align-items:center; justify-content:center; padding:1.5rem; }
+.modal-overlay.active { display:flex; }
+.modal { position:relative; background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg); padding:1.5rem; max-width:400px; width:100%; max-height:85vh; overflow-y:auto; }
+.modal h3 { font-size:1.1rem; font-weight:700; margin-bottom:1rem; }
+.modal .close { position:absolute; top:.8rem; right:.8rem; background:none; border:none; color:var(--text-mute); font-size:1.3rem; cursor:pointer; }
+.modal .f { margin-bottom:.8rem; }
+.modal .f label { display:block; font-size:.78rem; color:var(--text-mute); margin-bottom:.2rem; }
+.modal .f input,.modal .f select,.modal .f textarea { width:100%; background:var(--bg-2); border:1px solid var(--border); border-radius:var(--r); padding:.55rem .75rem; color:var(--text); font-family:inherit; font-size:.88rem; }
+.modal .f input:focus,.modal .f select:focus,.modal .f textarea:focus { outline:none; border-color:var(--primary); }
+.modal .a { display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem; }
+.modal .err { color:var(--danger); font-size:.82rem; margin-bottom:.8rem; }
+.modal .done { text-align:center; padding:2rem; font-size:1.1rem; color:var(--accent); font-weight:600; }
+
+/* 관리자 */
+.admin-panel { position:fixed; inset:0; z-index:999; background:var(--bg); overflow-y:auto; display:none; }
+.admin-panel.active { display:block; }
+.admin-panel .top { background:var(--surface); border-bottom:1px solid var(--border); padding:.8rem 1.5rem; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; flex-wrap:wrap; gap:.5rem; }
+.admin-panel .top h2 { font-size:1.1rem; }
+.tabs { display:flex; gap:.3rem; }
+.tb { padding:.35rem .7rem; border-radius:var(--r); font-size:.8rem; font-weight:600; cursor:pointer; border:1px solid var(--border); background:transparent; color:var(--text-mute); font-family:inherit; }
+.tb.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+.admin-body { max-width:var(--max); margin:0 auto; padding:1.5rem; }
+.admin-body h3 { margin-bottom:.8rem; font-size:1rem; }
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+.row { background:var(--surface); border:1px solid var(--border); border-radius:var(--r); padding:.7rem 1rem; margin-bottom:.4rem; display:flex; gap:.8rem; align-items:center; flex-wrap:wrap; }
+.row .r-nick { font-weight:600; color:var(--primary); font-size:.82rem; }
+.row .r-msg { font-size:.78rem; color:var(--text-mute); flex:1; }
+.row .r-time { font-size:.72rem; color:var(--text-dim); }
+.empty { color:var(--text-mute); padding:1.5rem; text-align:center; }
+
+/* 푸터 */
+footer { border-top:1px solid var(--border); padding:2rem 1.5rem 1.5rem; }
+footer .inner { max-width:var(--max); margin:0 auto; display:grid; grid-template-columns:2fr 1fr 1fr; gap:2rem; }
+@media(max-width:600px){footer .inner{grid-template-columns:1fr;}}
+footer .col h4 { font-size:.85rem; font-weight:700; margin-bottom:.5rem; }
+footer .col p { font-size:.82rem; color:var(--text-mute); }
+footer .col ul { list-style:none; }
+footer .col ul li { margin-bottom:.3rem; }
+footer .col ul a { font-size:.82rem; color:var(--text-mute); }
+footer .col ul a:hover { color:var(--primary); }
+footer .bottom { max-width:var(--max); margin:1.5rem auto 0; padding-top:1rem; border-top:1px solid var(--border); font-size:.75rem; color:var(--text-dim); text-align:center; }
+
+/* 토스트 */
+.toast { position:fixed; bottom:2rem; left:50%; transform:translateX(-50%) translateY(100px); background:var(--surface-2); border:1px solid var(--primary); border-radius:var(--r); padding:.6rem 1.2rem; font-size:.85rem; z-index:2000; transition:transform .3s; }
+.toast.show { transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="inner">
+    <div class="brand" onclick="scrollTo({top:0,behavior:'smooth'})"><div class="logo">A</div>ASTROFEST <span>2026</span></div>
+    <ul>
+      <li><a onclick="scrollToId('home')">개요</a></li>
+      <li><a onclick="scrollToId('program')">프로그램</a></li>
+      <li><a onclick="scrollToId('timeline')">일정</a></li>
+      <li><a onclick="scrollToId('visitors')">방문</a></li>
+    </ul>
+    <div class="actions">
+      <button class="btn btn-ghost btn-sm" onclick="toggleTheme()" id="theme-btn">☀</button>
+      <button class="btn btn-ghost btn-sm" onclick="openModal('inquiry')">문의</button>
+      <button class="btn btn-primary btn-sm" onclick="openModal('register')">등록</button>
+    </div>
+  </div>
+</nav>
+
+<section class="hero" id="home">
+  <div class="inner">
+    <div>
+      <div class="tag"><span class="dot"></span>2026.10.03 — 10.05 · 나로우주센터</div>
+      <h1>발사대에서 궤도까지,<br><span class="gr">공학으로 우주를 연다</span></h1>
+      <p class="sub">추진·위성·기상·현지자원 — 네 가지 공학 분야를 직접 체험하는 우주 공학 축제.</p>
+      <div class="countdown" id="countdown">
+        <div class="cd"><span class="cd-n" id="cd-d">0</span><span class="cd-l">일</span></div>
+        <div class="cd"><span class="cd-n" id="cd-h">0</span><span class="cd-l">시</span></div>
+        <div class="cd"><span class="cd-n" id="cd-m">0</span><span class="cd-l">분</span></div>
+        <div class="cd"><span class="cd-n sec" id="cd-s">0</span><span class="cd-l">초</span></div>
+      </div>
+      <div class="info">
+        <div><span class="lbl">장소</span> 나로우주센터</div>
+        <div><span class="lbl">상태</span> <span class="go">발사 준비 완료</span></div>
+      </div>
+      <div class="actions">
+        <a class="btn btn-primary" onclick="scrollToId('program')">프로그램 보기</a>
+        <button class="btn btn-ghost" onclick="openModal('register')">참가 신청</button>
+      </div>
+    </div>
+    <div class="visual">
+      <video autoplay muted loop playsinline>
+        <source src="rocket-intro.mp4" type="video/mp4">
+      </video>
+    </div>
+  </div>
+</section>
+
+<section id="program">
+  <div class="section-inner">
+    <div class="section-head"><span class="label">프로그램</span><h2>네 가지 공학 분야 체험</h2></div>
+    <div class="filters" id="filters">
+      <button class="fbtn active" onclick="setFilter('all')">전체</button>
+      <button class="fbtn" onclick="setFilter('propulsion')">추진</button>
+      <button class="fbtn" onclick="setFilter('satellite')">위성</button>
+      <button class="fbtn" onclick="setFilter('weather')">기상</button>
+      <button class="fbtn" onclick="setFilter('isru')">현지자원</button>
+      <input type="text" placeholder="검색…" class="search" id="search" oninput="renderCards()">
+    </div>
+    <div class="card-grid" id="card-grid"><div class="card"><h3>불러오는 중…</h3></div></div>
+  </div>
+</section>
+
+<section id="timeline">
+  <div class="section-inner">
+    <div class="section-head"><span class="label">일정</span><h2>축제 3일 타임라인</h2></div>
+    <div class="timeline-scroll" id="timeline-scroll"></div>
+  </div>
+</section>
+
+<section id="visitors">
+  <div class="section-inner">
+    <div class="section-head"><span class="label">방문 현황</span><h2>실시간 방문자</h2></div>
+    <div class="stats">
+      <div class="stat"><div class="n" id="v-total">-</div><div class="l">총 방문</div></div>
+      <div class="stat"><div class="n" id="v-unique">-</div><div class="l">고유 방문자</div></div>
+      <div class="stat"><div class="n" id="v-today">-</div><div class="l">오늘</div></div>
+      <div class="stat live"><div class="n live-pulse" id="v-live">0</div><div class="l">실시간 접속</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="contact" style="text-align:center">
+  <div class="section-inner">
+    <div class="section-head" style="text-align:center"><span class="label">문의</span><h2>발사 카운트다운에 참여하세요</h2></div>
+    <p style="color:var(--text-mute);margin-bottom:1.2rem">점화에서 궤도 진입까지의 과정을 직접 확인한다.</p>
+    <div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="openModal('register')">등록하기</button>
+      <button class="btn btn-ghost" onclick="openModal('inquiry')">문의하기</button>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="inner">
+    <div class="col"><h4>ASTROFEST 2026</h4><p>우주 공학 축제 조직위원회<br>나로우주센터 · 061-000-0000<br>info@astrofest.kr</p></div>
+    <div class="col"><h4>바로가기</h4><ul><li><a onclick="scrollToId('home')">개요</a></li><li><a onclick="scrollToId('program')">프로그램</a></li><li><a onclick="scrollToId('timeline')">일정</a></li></ul></div>
+    <div class="col"><h4>관리</h4><ul><li><a onclick="openAdminLogin()">관리자</a></li></ul></div>
+  </div>
+  <div class="bottom">© 2026 ASTROFEST</div>
+</footer>
+
+<!-- 등록 모달 -->
+<div class="modal-overlay" id="modal-register">
+  <div class="modal">
+    <button class="close" onclick="closeModal('register')">×</button>
+    <div id="modal-register-body"></div>
+  </div>
+</div>
+<!-- 문의 모달 -->
+<div class="modal-overlay" id="modal-inquiry">
+  <div class="modal">
+    <button class="close" onclick="closeModal('inquiry')">×</button>
+    <div id="modal-inquiry-body"></div>
+  </div>
+</div>
+<!-- 관리자 로그인 -->
+<div class="modal-overlay" id="modal-admin">
+  <div class="modal" style="max-width:320px">
+    <button class="close" onclick="closeModal('admin')">×</button>
+    <h3>관리자 로그인</h3>
+    <div class="f"><label>비밀번호</label><input type="password" id="admin-pass" onkeydown="if(event.key==='Enter')adminLogin()"></div>
+    <div class="err" id="admin-err" style="display:none"></div>
+    <button class="btn btn-primary btn-sm" style="width:100%" onclick="adminLogin()">로그인</button>
+  </div>
+</div>
+<!-- 관리자 패널 -->
+<div class="admin-panel" id="admin-panel">
+  <div class="top">
+    <h2>관리자</h2>
+    <div style="display:flex;align-items:center;gap:.5rem">
+      <div class="tabs">
+        <button class="tb active" onclick="setTab('clicks')">통계</button>
+        <button class="tb" onclick="setTab('visitors')">방문자</button>
+        <button class="tb" onclick="setTab('regs')">신청</button>
+        <button class="tb" onclick="setTab('inqs')">문의</button>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="closeAdmin()">나가기</button>
+    </div>
+  </div>
+  <div class="admin-body">
+    <div class="tab-content active" id="tc-clicks"><h3>클릭 통계</h3><div id="click-stats"></div></div>
+    <div class="tab-content" id="tc-visitors"><h3>방문자</h3><div id="visitor-list"></div></div>
+    <div class="tab-content" id="tc-regs"><h3>참가 신청</h3><div id="reg-list"></div></div>
+    <div class="tab-content" id="tc-inqs"><h3>문의</h3><div id="inq-list"></div></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+const SB_URL = 'https://kqwpvdyitmvtthgfywvs.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtxd3B2ZHlpdG12dHRoZ2Z5d3ZzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE3OTUwMzUsImV4cCI6MjEwNzM3MTAzNX0.L6hjJ-l-Cl2Iud7A9ahHHpVWFbLFTap_ihAU-6Uon7o';
+const ADMIN_PW = 'astrofest2026admin';
+const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+const sb = createClient(SB_URL, SB_KEY);
+const API = 'https://astrofest-api.onrender.com/api';
+
+let programs = [];
+let filterTag = 'all';
+
+// ===== 카운트다운 =====
+const target = new Date('2026-10-03T00:00:00+09:00').getTime();
+function tickCountdown() {
+  const d = target - Date.now();
+  if (d <= 0) return;
+  document.getElementById('cd-d').textContent = Math.floor(d/86400000);
+  document.getElementById('cd-h').textContent = Math.floor(d%86400000/3600000);
+  document.getElementById('cd-m').textContent = Math.floor(d%3600000/60000);
+  document.getElementById('cd-s').textContent = Math.floor(d%60000/1000);
+}
+tickCountdown();
+setInterval(tickCountdown, 1000);
+
+// ===== 테마 =====
+window.toggleTheme = function() {
+  document.documentElement.classList.toggle('light');
+  document.getElementById('theme-btn').textContent = document.documentElement.classList.contains('light') ? '☾' : '☀';
+};
+
+// ===== 스크롤 =====
+window.scrollToId = function(id) { document.getElementById(id).scrollIntoView({behavior:'smooth'}); };
+
+// ===== 모달 =====
+window.openModal = function(type) {
+  const body = document.getElementById('modal-' + type + '-body');
+  if (type === 'register') {
+    const opts = programs.map(p => '<option value="'+p.id+'">'+p.title+'</option>').join('');
+    body.innerHTML = '<h3>참가 신청</h3><div class="err" id="reg-err" style="display:none"></div><div class="f"><label>이름 *</label><input id="reg-name"></div><div class="f"><label>이메일 *</label><input type="email" id="reg-email"></div><div class="f"><label>전화번호</label><input id="reg-phone"></div><div class="f"><label>프로그램</label><select id="reg-prog"><option value="">전체</option>'+opts+'</select></div><div class="a"><button class="btn btn-ghost btn-sm" onclick="closeModal(\'register\')">취소</button><button class="btn btn-primary btn-sm" onclick="submitReg()">완료</button></div>';
+  } else {
+    body.innerHTML = '<h3>문의하기</h3><div class="err" id="inq-err" style="display:none"></div><div class="f"><label>이름 *</label><input id="inq-name"></div><div class="f"><label>이메일 *</label><input type="email" id="inq-email"></div><div class="f"><label>메시지 *</label><textarea id="inq-msg" style="min-height:80px"></textarea></div><div class="a"><button class="btn btn-ghost btn-sm" onclick="closeModal(\'inquiry\')">취소</button><button class="btn btn-primary btn-sm" onclick="submitInq()">전송</button></div>';
+  }
+  document.getElementById('modal-' + type).classList.add('active');
+};
+window.closeModal = function(type) { document.getElementById('modal-' + type).classList.remove('active'); };
+document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.remove('active'); }));
+
+window.submitReg = async function() {
+  const name = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const phone = document.getElementById('reg-phone').value.trim();
+  const pid = document.getElementById('reg-prog').value || null;
+  if (!name || !email) { showErr('reg-err','필수 항목 입력'); return; }
+  try {
+    const r = await fetch(API + '/registrations', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ name, email, phone, program_id: pid }) });
+    if (!r.ok) { const e = await r.json(); showErr('reg-err', e.error||'오류'); return; }
+  } catch(e) { showErr('reg-err', e.message); return; }
+  document.getElementById('modal-register-body').innerHTML = '<div class="done">완료되었습니다</div>';
+  setTimeout(() => closeModal('register'), 1500);
+};
+window.submitInq = async function() {
+  const name = document.getElementById('inq-name').value.trim();
+  const email = document.getElementById('inq-email').value.trim();
+  const msg = document.getElementById('inq-msg').value.trim();
+  if (!name || !email || !msg) { showErr('inq-err','필수 항목 입력'); return; }
+  try {
+    const r = await fetch(API + '/inquiries', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ name, email, message: msg }) });
+    if (!r.ok) { const e = await r.json(); showErr('inq-err', e.error||'오류'); return; }
+  } catch(e) { showErr('inq-err', e.message); return; }
+  document.getElementById('modal-inquiry-body').innerHTML = '<div class="done">완료되었습니다</div>';
+  setTimeout(() => closeModal('inquiry'), 1500);
+};
+function showErr(id, msg) { const e = document.getElementById(id); e.textContent = msg; e.style.display = 'block'; }
+
+// ===== 카드 =====
+window.setFilter = function(tag) {
+  filterTag = tag;
+  document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  renderCards();
+};
+window.renderCards = function() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const grid = document.getElementById('card-grid');
+  const filtered = programs.filter(p => {
+    const mf = filterTag === 'all' || p.category === filterTag;
+    const ms = !q || p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q);
+    return mf && ms;
+  });
+  if (!filtered.length) { grid.innerHTML = '<div class="card"><p>검색 결과 없음</p></div>'; return; }
+  grid.innerHTML = filtered.map(p => '<div class="card" onclick="openDetail(\''+p.id+'\')"><div class="badge">'+p.badge_text+'</div><h3>'+p.title+'</h3><p>'+p.description+'</p><div class="detail">'+p.detail+'</div><div class="learn">자세히 보기 →</div></div>').join('');
+};
+window.openDetail = async function(id) {
+  const p = programs.find(x => x.id === id);
+  if (!p) return;
+  await fetch(API + '/programs/' + p.id + '/click', { method:'POST' });
+  const body = document.getElementById('modal-register-body');
+  document.getElementById('modal-register').classList.add('active');
+  body.innerHTML = '<button class="close" onclick="closeModal(\'register\')">×</button><h3>'+p.title+'</h3><div class="badge" style="margin-bottom:1rem">'+p.badge_text+'</div><p style="color:var(--text-mute);margin-bottom:1rem">'+p.description+'</p><div style="background:var(--bg-2);border:1px solid var(--border);border-radius:var(--r);padding:1rem;margin-bottom:1rem"><strong style="color:var(--primary)">상세</strong><p style="margin-top:.4rem;font-size:.9rem">'+p.detail+'</p></div><div style="background:var(--bg-2);border:1px solid var(--border);border-radius:var(--r);padding:1rem;margin-bottom:1rem"><strong style="color:var(--primary)">진로 연결</strong><p style="margin-top:.4rem;font-size:.9rem">'+p.title+'에서 다루는 원리는 항공우주공학 진로와 직접 연결됩니다.</p></div><div class="a"><button class="btn btn-primary btn-sm" onclick="closeModal(\'register\');openModal(\'register\')">참가 신청</button></div>';
+};
+
+// ===== 타임라인 =====
+const days = [
+  { date:'10/03', day:'1일차', items:[
+    { t:'10:00', title:'개막식' },
+    { t:'10:30', title:'로켓 추진 체험존 시작' },
+    { t:'14:00', title:'우주 기상 데이터랩 1회차' },
+    { t:'15:00', title:'위성 조립 워크숍 1회차' },
+    { t:'18:00', title:'개막 라이트 쇼', hl:true },
+  ]},
+  { date:'10/04', day:'2일차', items:[
+    { t:'10:00', title:'전 프로그램 운영' },
+    { t:'14:00', title:'우주 기상 데이터랩 2회차' },
+    { t:'15:00', title:'발사 시뮬레이션', hl:true },
+    { t:'16:00', title:'ISRU 현지자원 전시 해설' },
+  ]},
+  { date:'10/05', day:'3일차', items:[
+    { t:'10:00', title:'전 프로그램 운영' },
+    { t:'14:00', title:'우주 기상 데이터랩 3회차' },
+    { t:'16:00', title:'폐막식 및 시상', hl:true },
+  ]},
+];
+document.getElementById('timeline-scroll').innerHTML = days.map(d =>
+  '<div class="tday"><div class="dhead"><span class="ddate">'+d.date+'</span><span class="dday">'+d.day+'</span></div>'+d.items.map(i =>
+    '<div class="titem'+(i.hl?' hl':'')+'"><span class="ttime">'+i.t+'</span><span class="ttitle">'+i.title+'</span></div>'
+  ).join('')+'</div>'
+).join('');
+
+// ===== 관리자 =====
+window.openAdminLogin = function() { openModal('admin'); document.getElementById('modal-admin').classList.add('active'); };
+window.adminLogin = async function() {
+  const pw = document.getElementById('admin-pass').value;
+  if (pw !== ADMIN_PW) { const e = document.getElementById('admin-err'); e.textContent = '틀렸습니다'; e.style.display = 'block'; return; }
+  closeModal('admin');
+  document.getElementById('admin-panel').classList.add('active');
+  await loadAdmin();
+};
+window.closeAdmin = function() { document.getElementById('admin-panel').classList.remove('active'); };
+window.setTab = function(tab) {
+  document.querySelectorAll('.tb').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tc-' + tab).classList.add('active');
+};
+async function loadAdmin() {
+  const auth = 'Bearer ' + ADMIN_PW;
+  const headers = { 'Authorization': auth };
+
+  const r1 = await fetch(API + '/click-stats', { headers });
+  const clicks = await r1.json();
+  const cs = document.getElementById('click-stats');
+  if (clicks && clicks.length) {
+    const max = Math.max(...clicks.map(c => c.click_count), 1);
+    cs.innerHTML = clicks.map(c => '<div class="row"><span class="r-nick">'+c.title+'</span><span class="r-msg">'+c.click_count+'회</span><div style="width:100px;height:6px;background:var(--bg-2);border-radius:999px;overflow:hidden"><div style="height:100%;width:'+(c.click_count/max*100)+'%;background:var(--primary);border-radius:999px"></div></div></div>').join('');
+  } else { cs.innerHTML = '<div class="empty">데이터 없음</div>'; }
+
+  const r2 = await fetch(API + '/visitors/recent', { headers });
+  const vs = await r2.json();
+  const vl = document.getElementById('visitor-list');
+  vl.innerHTML = (vs && vs.length) ? vs.map(v => '<div class="row"><span class="r-nick">'+(v.session_id||'').substring(0,8)+'</span><span class="r-msg">'+(v.user_agent||'').substring(0,40)+'</span><span class="r-time">'+new Date(v.created_at).toLocaleString('ko-KR')+'</span></div>').join('') : '<div class="empty">없음</div>';
+
+  const r3 = await fetch(API + '/registrations', { headers });
+  const regs = await r3.json();
+  document.getElementById('reg-list').innerHTML = (regs && regs.length) ? regs.map(r => '<div class="row"><span class="r-nick">'+r.name+'</span><span class="r-msg">'+r.email+' · '+r.phone+'</span><span class="r-time">'+r.status+'</span></div>').join('') : '<div class="empty">없음</div>';
+
+  const r4 = await fetch(API + '/inquiries', { headers });
+  const inqs = await r4.json();
+  document.getElementById('inq-list').innerHTML = (inqs && inqs.length) ? inqs.map(i => '<div class="row"><span class="r-nick">'+i.name+'</span><span class="r-msg">'+i.message+'</span><span class="r-time">'+new Date(i.created_at).toLocaleString('ko-KR')+'</span></div>').join('') : '<div class="empty">없음</div>';
+}
+
+// ===== 토스트 =====
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); }
+
+// ===== 초기 로드 =====
+async function init() {
+  try {
+    const r = await fetch(API + '/programs');
+    const progs = await r.json();
+    programs = progs || [];
+  } catch(e) {
+    const { data } = await sb.rpc('get_all_programs');
+    programs = data || [];
+  }
+  renderCards();
+
+  const sid = sessionStorage.getItem('astrofest_sid') || ('v_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2,8));
+  sessionStorage.setItem('astrofest_sid', sid);
+  try { await fetch(API + '/visitors/log', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ session_id:sid, user_agent:navigator.userAgent, referrer:document.referrer||'', page:location.pathname }) }); } catch(e) { sb.rpc('log_visitor', { p_session_id:sid, p_user_agent:navigator.userAgent, p_referrer:document.referrer||'', p_page:location.pathname }); }
+
+  try {
+    const r2 = await fetch(API + '/visitors/stats');
+    const stats = await r2.json();
+    if (stats) {
+      document.getElementById('v-total').textContent = stats.total_visits;
+      document.getElementById('v-unique').textContent = stats.unique_visitors;
+      document.getElementById('v-today').textContent = stats.today_visits;
+    }
+  } catch(e) {
+    const { data: stats } = await sb.rpc('get_visitor_stats');
+    if (stats && stats[0]) {
+      document.getElementById('v-total').textContent = stats[0].total_visits;
+      document.getElementById('v-unique').textContent = stats[0].unique_visitors;
+      document.getElementById('v-today').textContent = stats[0].today_visits;
+    }
+  }
+
+  const ch = sb.channel('visitors');
+  ch.on('presence', { event:'sync' }, () => { document.getElementById('v-live').textContent = Object.keys(ch.presenceState()).length; });
+  ch.subscribe(async s => { if (s === 'SUBSCRIBED') await ch.track({ id: Math.random() }); });
+}
+init();
+</script>
+</body>
+</html>
