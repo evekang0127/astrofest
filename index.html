@@ -19,8 +19,8 @@
 <meta property="og:description" content="우리 학교 수행평가 일정을 달력으로 확인하는 사이트">
 <meta property="og:url" content="https://suhaeng-alimi.pages.dev/">
 <meta property="og:image" content="https://suhaeng-alimi.pages.dev/icons/emblem-256.png">
-<script src="theme.js?v=e50be8f65c"></script>
-<link rel="stylesheet" href="style.css?v=4a7547fb66">
+<script src="theme.js?v=ba7cbb7d79"></script>
+<link rel="stylesheet" href="style.css?v=ace3949ee0">
 </head>
 <body>
 <!-- 자동 로그인 중에는 로그인 화면 대신 이것이 잠깐 보인다 -->
@@ -148,8 +148,9 @@
         <select id="my-class" aria-label="반"></select>
       </div>
       <div id="cal-own" hidden>
-        <div class="seg" role="group" aria-label="달력에 표시할 일정"><button class="fbtn active" data-see="all" aria-pressed="true">전체</button><button class="fbtn" data-see="school" aria-pressed="false">학교</button><button class="fbtn" data-see="own" aria-pressed="false">나만</button></div>
-        <ul class="legend"><li><i class="mark s-science"></i><span><b>학교 일정</b><small>로그인한 사람 모두가 봅니다</small></span></li><li><i class="mark own s-science"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg></i><span><b>나만 보는 일정</b><small>클래스룸 과제와 내 노트. 다른 학생, 선생님, 관리자에게 보이지 않습니다</small></span></li></ul>
+        <div class="seg" role="group" aria-label="달력에 표시할 일정"><button class="fbtn active" data-see="all" aria-pressed="true">전체</button><button class="fbtn" data-see="class" aria-pressed="false">반 일정</button><button class="fbtn" data-see="own" aria-pressed="false">내 일정</button></div>
+        <ul class="legend"><li><i class="mark s-science"></i><span><b>반 일정</b><small>선생님이 올린 일정과 클래스룸의 반 수업</small></span></li><li><i class="mark own s-mine"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></i><span><b>내 일정</b><small>동아리 같은 개인 과제와 내 노트</small></span></li></ul>
+        <p class="hint">클래스룸과 노트에서 온 것은 나만 볼 수 있습니다. <a href="#settings" data-nav id="to-rooms">수업 구분 바꾸기</a></p>
       </div>
       <div class="notice" id="soon" hidden></div>
     </div>
@@ -317,6 +318,7 @@
       <div><dt>다른 기기에서 로그아웃<small>학교 컴퓨터에서 로그아웃을 잊었다면 누르세요. 이 기기는 그대로 둡니다.</small></dt><dd><button type="button" class="btn btn-sm" id="out-others">다른 기기 로그아웃</button></dd></div>
       <div><dt>개인정보 동의<small id="set-agree"></small></dt><dd><a class="btn btn-sm" href="privacy.html" target="_blank" rel="noopener">방침 보기</a></dd></div>
       <div id="set-gc" hidden><dt>구글 클래스룸<small id="gc-state"></small></dt><dd class="acts"><button class="btn btn-sm" id="gc-go"></button><button class="btn btn-sm btn-danger" id="gc-off" hidden>연결 끊기</button></dd></div>
+      <div id="set-rooms" hidden><dt>클래스룸 수업 구분<small>수업 이름을 보고 자동으로 나눴습니다. 다르면 바꾸세요. 숨기면 달력과 목록에 나오지 않습니다.</small></dt><dd id="room-list"></dd></div>
     </dl>
     <p class="hint">진행 상황, 노트, 설정은 바꾸는 즉시 자동으로 저장되고 다른 기기에서도 이어집니다. 노트와 진행 상황은 선생님과 관리자의 화면에도 보이지 않습니다.</p>
   </div>
@@ -452,6 +454,6 @@
 <feDisplacementMap in="SourceGraphic" in2="hs" scale=".16" xChannelSelector="R" yChannelSelector="G" result="one"/><feDisplacementMap in="one" in2="vs" scale=".16" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 
 <script src="vendor/supabase-2.121.0.js" defer></script>
-<script type="module" src="app.js?v=366174cd9d"></script>
+<script type="module" src="app.js?v=399aff2d65"></script>
 </body>
 </html>

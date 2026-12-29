@@ -1,6 +1,7 @@
 // ===== 설정 =====
 const SB_URL = 'https://kqwpvdyitmvtthgfywvs.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtxd3B2ZHlpdG12dHRoZ2Z5d3ZzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE3OTUwMzUsImV4cCI6MjEwNzM3MTAzNX0.L6hjJ-l-Cl2Iud7A9ahHHpVWFbLFTap_ihAU-6Uon7o';   // 공개해도 되는 키. 권한은 supabase/schema.sql의 규칙이 막는다.
+const VERSION = 'df6c73494683';
 const CLASS_COUNT = 12;     // 학년당 반 수
 if (!window.supabase) { delete document.documentElement.dataset.auto; delete document.documentElement.dataset.consent; document.getElementById('login-btn').textContent = '불러오지 못했습니다. 새로고침하세요'; throw new Error('supabase-js 로드 실패'); }
 const { createClient } = window.supabase;
@@ -53,7 +54,7 @@ function morph(kind, before, update, after) {
   if (!document.startViewTransition || still.matches || root.dataset.motion === 'off') return update();
   untag(); root.dataset.vt = kind; before();
   const t = running = document.startViewTransition(() => { untag(); update(); after(); });
-  t.ready.catch(() => {});
+  t.ready.catch(() => {}); t.updateCallbackDone.catch(() => {});
   t.finished.catch(() => {}).then(() => { if (running === t) { untag(); delete root.dataset.vt; } });
 }
 let lastFocus;
@@ -125,8 +126,8 @@ keepBoxes.forEach(c => { c.checked = kept(); c.onchange = () => {
 const tagGate = () => { tag($('gate-cal'), 'cal'); tag(document.querySelector('.gate h1'), 'hero'); };
 const tagApp = () => { tag($('cal'), 'cal'); tag($('hero-title'), 'hero'); };
 function clearAll() {
-  clearTimeout(saveTimer); me = full = null; asStudent = false; loaded = false; uid = ''; pend = { p:{}, n:{}, s:null }; prog = new Map(); notes = []; cur = null; gcLink = null; logs = { acc:[], all:[] }; talks = []; helped = []; tcur = null; talkTag = ''; talkSeq++; shown = { id:null, last:0 }; drafts.clear(); lines.clear(); acked.clear(); dropped.clear();
-  urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); for (const id of ['n-title', 'n-body', 'n-day', 'n-url', 'log-q', 'c-text', 'ask-text', 'f-title', 'f-detail', 'search', 'subject-name', 'staff-name', 'staff-email']) $(id).value = ''; for (const id of ['board', 'n-list', 'n-att', 'log-table', 'mine-sum', 'set-who', 'profile-sub', 'saved', 't-list', 'c-msgs', 'c-title', 'c-sub', 'ask-what', 'talk-n', 'hero-title', 'hero-sub', 'soon', 'who', 'set-agree', 'gc-state', 'confirm-text', 'peek-body', 'day-title', 'day-sub', 'home-sub']) $(id).innerHTML = ''; $('editor').hidden = $('chat').hidden = $('talk-n').hidden = true; $('big-img').removeAttribute('src');
+  clearTimeout(saveTimer); me = full = null; asStudent = false; rooms = {}; lastSet = null; see = 'all'; loaded = false; uid = ''; pend = { p:{}, n:{}, s:null }; prog = new Map(); notes = []; cur = null; gcLink = null; logs = { acc:[], all:[] }; talks = []; helped = []; tcur = null; talkTag = ''; talkSeq++; shown = { id:null, last:0 }; drafts.clear(); lines.clear(); acked.clear(); dropped.clear();
+  urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); for (const id of ['n-title', 'n-body', 'n-day', 'n-url', 'log-q', 'c-text', 'ask-text', 'f-title', 'f-detail', 'search', 'subject-name', 'staff-name', 'staff-email']) $(id).value = ''; for (const id of ['board', 'n-list', 'n-att', 'log-table', 'mine-sum', 'set-who', 'profile-sub', 'saved', 't-list', 'c-msgs', 'c-title', 'c-sub', 'ask-what', 'talk-n', 'hero-title', 'hero-sub', 'soon', 'who', 'set-agree', 'gc-state', 'confirm-text', 'peek-body', 'room-list', 'day-title', 'day-sub', 'home-sub']) $(id).innerHTML = ''; $('editor').hidden = $('chat').hidden = $('talk-n').hidden = true; $('big-img').removeAttribute('src');
   for (const id of ['my-grade', 'my-class']) { localStorage.removeItem('sp-' + id); $(id).value = $(id.replace('my', 'set')).value = ''; }
   $('home-body').innerHTML = ''; $('day-cards').innerHTML = ''; items = subjects = helpers = staff = reqs = []; localStorage.removeItem('sp-last'); $('cards').innerHTML = $('cal').innerHTML = $('subjects').innerHTML = $('staff-list').innerHTML = $('req-list').innerHTML = $('req-text').value = '';
 }
@@ -182,7 +183,7 @@ async function pull() {
     run(sb.from('sp_requests').select('id,message,status,status_at,created_on').order('seq', { ascending:false }).limit(200)),
     run(sb.from('sp_progress').select('assessment_id,status')),
     run(sb.from('sp_notes').select('id,title,body,day,links,files').order('updated_at', { ascending:false })),
-    run(sb.from('sp_settings').select('grade,class_no,mode')),
+    run(sb.from('sp_settings').select('grade,class_no,mode,rooms')),
     run(sb.from('sp_classroom').select('work_id,course_id,course_name,title,detail,link,due_at,status,submitted').gte('due_at', since)),
     run(sb.from('sp_classroom_link').select('synced_at,error')),
     run(sb.rpc('sp_talk_list', { p_tag:talkTag })),
@@ -191,7 +192,7 @@ async function pull() {
   // 클래스룸 과제도 수행평가와 같은 모양으로 바꿔 달력과 카드에 함께 보여 준다(본인에게만).
   for (const w of room) {
     const sid = 'gc-' + w.course_id; prog.set('gc-' + w.work_id, w.status);
-    if (!subjects.some(s => s.id === sid)) subjects.push({ id:sid, name:w.course_name, grade:null, teacher_name:'' });
+    if (!subjects.some(s => s.id === sid)) subjects.push({ id:sid, name:tidy(w.course_name), full:w.course_name, grade:null, teacher_name:'' });
     items.push({ id:'gc-' + w.work_id, subject_id:sid, title:w.title, detail:w.detail, due_at:w.due_at, link:w.link, submitted:w.submitted, gc:true });
   }
   if (room.length) items.sort((a, b) => new Date(a.due_at) - new Date(b.due_at));
@@ -200,7 +201,7 @@ async function pull() {
   for (const [id, s] of oldProg) if (newer(id)) prog.set(id, s);
   for (const [id, s] of Object.entries(pend.p)) prog.set(id, s);
   notes = [...oldNotes.filter(n => n.blank || (newer(n.id) && !saved.some(x => x.id === n.id))), ...saved.filter(n => !dropped.has(n.id)).map(mineNote)]; for (const n of Object.values(pend.n)) { const i = notes.findIndex(x => x.id === n.id); if (i < 0) notes.unshift({ ...n }); else notes[i] = { ...n }; }
-  const set = pend.s || sets[0]; if (set) { showSet('grade', set.grade); showSet('class', set.class_no); localStorage.setItem('sp-mode', set.mode); applyMode(); modes.forEach(m => m.value = set.mode); }
+  const set = pend.s || (newer('set') ? lastSet : sets[0]); rooms = set?.rooms || sets[0]?.rooms || {}; if (set) { showSet('grade', set.grade); showSet('class', set.class_no); localStorage.setItem('sp-mode', set.mode); applyMode(); modes.forEach(m => m.value = set.mode); }
 }
 async function load() { await pull(); if (!full.allowed) return over(full.email ? '이 계정으로는 더 이용할 수 없습니다. 관리자에게 문의하세요.' : OVER); loaded = true; render(); renderManage(); if (place === 'notes' && !$('editor').contains(document.activeElement)) renderEditor(); }
 async function refresh() { try { await load(); } catch { $('hero-title').textContent = '일정을 불러오지 못했습니다'; $('hero-sub').textContent = '인터넷 연결을 확인하고 새로고침하세요.'; } }
@@ -214,19 +215,23 @@ const PAGES = ['home', 'schedule', 'tasks', 'requests', 'talk', 'manage', 'staff
 const PANES = { profile:'내 페이지', notes:'노트', settings:'설정' }, sect = () => place in PANES ? 'profile' : place;     // 내 프로필 안의 세 페이지
 function moveMonth(n) { const [y, m] = month.split('-').map(Number); month = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); root.dataset.dir = n > 0 ? 'next' : 'prev'; morph('cal', () => tag($('cal'), 'cal'), render, () => tag($('cal'), 'cal')); }
 function monthTitle(key) { const [y, m] = key.split('-').map(Number); return y + '년 ' + m + '월'; }
-// 학교 일정은 모두에게, 클래스룸 과제(gc)와 노트는 본인에게만 보인다. 서버 규칙이 막고, 화면에서는 점선과 자물쇠로 구분한다.
+// 반 일정은 과목 색으로 칠하고, 내 일정(동아리 같은 개인 과제와 노트)은 흰 바탕에 버건디 테두리로 그린다.
+// 클래스룸 과제(gc)와 노트가 본인에게만 보이는 것은 서버 규칙이 막는다.
 let see = 'all';
-const inView = a => see === 'all' || (see === 'own') === !!a.gc;
+const inView = a => see === 'all' || (see === 'own') === isOwn(a);
 const noun = list => list.some(a => a.gc) ? '일정' : '수행평가', nounIs = list => list.some(a => a.gc) ? '일정이' : '수행평가가';
 document.querySelectorAll('[data-see]').forEach(b => b.onclick = () => { see = b.dataset.see; morph('cal', () => tag($('cal'), 'cal'), render, () => tag($('cal'), 'cal')); });
 function calendar(key, list, clickable) {
   const [y, m] = key.split('-').map(Number), first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), last = new Date(Date.UTC(y, m, 0)).getUTCDate();
   let html = [...'일월화수목금토'].map(d => '<div class="wd">' + d + '</div>').join('') + '<div class="day"></div>'.repeat(first);
   for (let d = 1; d <= last; d++) {
-    const k = key + '-' + String(d).padStart(2, '0'), day = list.filter(a => dateKey(a.due_at) === k && inView(a)), on = [...day.filter(a => !a.gc), ...day.filter(a => a.gc)], gc = on.filter(a => a.gc).length, memo = clickable && see !== 'school' ? dayNotes(k) : [], all = on.length + memo.length;
+    const k = key + '-' + String(d).padStart(2, '0'), day = list.filter(a => dateKey(a.due_at) === k && inView(a)), on = [...day.filter(a => !isOwn(a)), ...day.filter(isOwn)], own = on.filter(isOwn).length, memo = clickable && see !== 'class' ? dayNotes(k) : [], all = on.length + memo.length;
     const cls = 'day' + (k === todayKey() ? ' now' : '') + ((first + d) % 7 < 2 ? ' off' : '');
-    const body = '<span class="num">' + d + '</span>' + [...on.map(a => '<span class="mark' + (new Date(a.due_at) < Date.now() ? ' old' : '') + (a.gc ? ' own ' : ' ') + color(a.subject_id) + '">' + icon(a.gc ? 'lock' : kind(a.subject_id)) + '<span>' + esc(subj(a.subject_id).name) + '</span></span>'), ...memo.map(n => '<span class="mark own memo">' + icon('lock') + '<span>' + esc(noteName(n)) + '</span></span>')].slice(0, 2).join('') + (all > 2 ? '<span class="more">+' + (all - 2) + '</span>' : '');
-    html += clickable ? '<button class="' + cls + '" data-day="' + k + '" aria-label="' + dayText(k) + (on.length > gc ? ', 수행평가 ' + (on.length - gc) + '개' : '') + (gc ? ', 나만 보는 과제 ' + gc + '개' : '') + (memo.length ? ', 내 노트 ' + memo.length + '개' : '') + '">' + body + '</button>' : '<div class="' + cls + '">' + body + '</div>';
+// 한 칸에 두 개까지. 반 일정과 내 일정이 다 있으면 하나씩 보여 준다.
+    const mark = (c, i, t) => '<span class="mark ' + c + '">' + icon(i) + '<span>' + esc(t) + '</span></span>', marks = on.map(a => mark((new Date(a.due_at) < Date.now() ? 'old ' : '') + (isOwn(a) ? 'own ' : '') + color(a.subject_id), isOwn(a) ? 'user' : kind(a.subject_id), subj(a.subject_id).name)), shared = on.length - own;
+    marks.push(...memo.map(n => mark('own s-mine', 'pen', noteName(n)))); const two = shared > 1 && all > shared ? [marks[0], marks[shared]] : marks.slice(0, 2);
+    const body = '<span class="num">' + d + '</span>' + two.join('') + (all > 2 ? '<span class="more">+' + (all - 2) + '</span>' : '');
+    html += clickable ? '<button class="' + cls + '" data-day="' + k + '" aria-label="' + dayText(k) + (on.length > own ? (on.some(a => a.gc && !isOwn(a)) ? ', 반 일정 ' : ', 수행평가 ') + (on.length - own) + '개' : '') + (own ? ', 내 일정 ' + own + '개' : '') + (memo.length ? ', 내 노트 ' + memo.length + '개' : '') + '">' + body + '</button>' : '<div class="' + cls + '">' + body + '</div>';
   }
   return html + '<div class="day"></div>'.repeat((7 - (first + last) % 7) % 7);
 }
@@ -236,20 +241,30 @@ const subj = id => subjects.find(s => s.id === id) || {};
 // 과목 이름을 보고 색과 아이콘을 고른다. 위에서부터 먼저 맞는 것을 쓴다("중국어"가 "국어"로 잡히지 않게 순서가 중요하다).
 const KINDS = [
   ['math', /수학|미적분|기하|확률|통계|대수/], ['english', /영어|영미|영문/], ['hanja', /한문|한자/], ['lang', /외국어|중국|일본|독일|프랑스|스페인|러시아|베트남|아랍/],
-  ['info', /정보|컴퓨터|코딩|프로그래밍|인공지능|데이터|소프트웨어/], ['earth', /지구|우주|천문|행성|기후/], ['bio', /생명|생물|세포|유전/], ['physics', /물리|역학|전자기|양자/], ['chem', /화학|물질/], ['science', /과학|실험/],
+  ['info', /정보|컴퓨터|코딩|프로그래밍|인공지능|데이터|소프트웨어/], ['earth', /지구|우주|천문|행성|기후/], ['bio', /생명|생물|세포|유전/], ['physics', /물리|역학|전자기|양자/], ['chem', /화학|물질/], ['science', /과학|과탐|실험/],
   ['history', /역사|한국사|세계사|아시아사|국사/], ['geo', /지리|여행/], ['pe', /체육|운동|스포츠|건강|보건/], ['music', /음악|연주|합창/], ['art', /미술|디자인|드로잉/],
   ['social', /사회|정치|경제|윤리|도덕|(^|[^화])법과|시민/], ['korean', /국어|문학|독서|화법|작문|언어|매체|논술|글쓰기/], ['tech', /기술|가정|공학/], ['career', /진로|창의|자율|동아리/],
 ];
 const kindOf = name => (KINDS.find(k => k[1].test(name || '')) || ['etc'])[0];
-const kind = id => kindOf(subj(id).name), color = id => 's-' + kind(id);
+// 클래스룸 수업 이름에서 연도와 반을 떼어 과목만 남긴다: "2026-2 한국사(1-6)" → "한국사", 1학년 6반
+const noYear = n => n.replace(/(^|\D)20\d\d(?!\d)(\s*-\s*[12](?![\d-]))?(\s*학년도)?(\s*[12]?\s*학기)?/g, '$1 ').replace(/^\s*\d\d[_.]\s*/, '');
+const ROOM = [/(^|\D)([1-3])\s*학년\s*(\d{1,2})\s*반/, /(^|[^\d-])([1-3])\s*-\s*(\d{1,2})(?![\d-])/, /(^|\D)([1-3])(0[1-9]|1\d)(?!\d)/];
+const classOf = n => { const s = noYear(n); for (const r of ROOM) { const m = s.match(r); if (m) return m[2] + '학년 ' + Number(m[3]) + '반'; } const m = s.match(/(\d{1,2})\s*반/); return m ? Number(m[1]) + '반' : ''; };
+const tidy = n => { let s = noYear(n); for (const r of [...ROOM, /(^|\D)\d{1,2}\s*반/, /(^|\D)[1-3]\s*학년/]) s = s.replace(r, '$1 '); s = s.replace(/[([]\s*[)\]]/g, ' ').replace(/^[\s_\-,.:/]+|[\s_\-,.:/]+$/g, '').replace(/\s+/g, ' '); return s || classOf(n) || n; };
+// 동아리·방과후 같은 말이 있거나, 반도 과목도 알 수 없으면 내 일정으로 본다. 틀리면 설정에서 바꾼다.
+const guessOwn = n => /동아리|클럽|club|스터디|소모임|방과\s*후|캠프/i.test(n) || (!classOf(n) && ['etc', 'career'].includes(kindOf(tidy(n))));
+let rooms = {};          // 직접 바꾼 구분만 담는다
+const roomOf = sid => { const v = rooms[sid.slice(3)]; return ['class', 'own', 'hide'].includes(v) ? v : guessOwn(subj(sid).full || '') ? 'own' : 'class'; };
+const isOwn = a => !!a.gc && roomOf(a.subject_id) === 'own';
+const kind = id => kindOf(subj(id).name), color = id => String(id).startsWith('gc-') && roomOf(id) === 'own' ? 's-mine' : 's-' + kind(id);
 const icon = n => '<svg class="ico" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 const canEdit = id => me.own.includes(id) || me.helper.includes(id);
 const timeText = iso => new Intl.DateTimeFormat('ko-KR', { timeZone:'Asia/Seoul', hour:'numeric', minute:'2-digit' }).format(new Date(iso));
-const target = a => a.gc ? '클래스룸, 나만 보임' : subj(a.subject_id).grade + '학년 ' + (a.class_no ? a.class_no + '반' : '전체');
+const target = a => a.gc ? (isOwn(a) ? '내 일정' : classOf(subj(a.subject_id).full) || '반 수업') + ' (클래스룸, 나만 보임)' : subj(a.subject_id).grade + '학년 ' + (a.class_no ? a.class_no + '반' : '전체');
 const leftText = iso => dday(iso) === 0 ? '오늘' : dday(iso) + '일 남음';
 function mine() {
   const g = $('my-grade').value, c = $('my-class').value;
-  return items.filter(a => !(asStudent && a.gc) && (!g || a.gc || String(subj(a.subject_id).grade) === g) && (!c || !a.class_no || String(a.class_no) === c));
+  return items.filter(a => !(a.gc && (asStudent || roomOf(a.subject_id) === 'hide')) && (!g || a.gc || String(subj(a.subject_id).grade) === g) && (!c || !a.class_no || String(a.class_no) === c));
 }
 let nextDue = null, slides = [], slide = 0, reqView = 'all';
 // 첫 화면: 가까운 수행평가 다섯 개까지 6초마다 넘긴다. 진행 막대가 다 차면 다음으로 간다.
@@ -307,7 +322,7 @@ function render() {
   $('soon').textContent = '3일 안에 ' + nounIs(soon) + ' ' + soon.length + '개 있습니다: ' + soon.map(a => subj(a.subject_id).name + '(' + leftText(a.due_at) + ')').join(', ');
   // 달력
   hidePeek();
-  const personal = !asStudent && (items.some(a => a.gc) || notes.some(n => n.day)); if (!personal) see = 'all'; $('cal-own').hidden = !personal;
+  const personal = !asStudent && (items.some(a => a.gc) || notes.some(n => n.day)); if (!personal) see = 'all'; $('cal-own').hidden = !personal; $('to-rooms').hidden = !items.some(a => a.gc);
   document.querySelectorAll('[data-see]').forEach(b => { b.classList.toggle('active', b.dataset.see === see); b.setAttribute('aria-pressed', b.dataset.see === see); });
   $('month').textContent = monthTitle(month); $('month-now').hidden = month === todayKey().slice(0, 7);
   const focusDay = document.activeElement?.dataset?.day;
@@ -379,13 +394,13 @@ const openQ = a => talks.filter(t => t.public && t.assessment_id === a.id).lengt
 // big: 날짜 페이지의 큰 카드. 목록 카드는 제목을 누르면 그 날짜 페이지로 간다.
 function card(a, big) {
   const s = subj(a.subject_id), past = new Date(a.due_at) < Date.now(), left = dday(a.due_at), who = a.gc ? (a.submitted ? '클래스룸에 제출함' : '아직 제출하지 않음') : esc(s.teacher_name) + ' 선생님' + (a.posted_role === 'helper' ? ' (일정 도우미가 등록)' : '');
-  return '<article class="card task ' + (a.gc ? 'own ' : '') + color(a.subject_id) + (big ? ' full' : '') + readyClass(a) + '" data-card="' + a.id + '"><div class="card-top"><span class="sj"><span class="badge">' + icon(kind(a.subject_id)) + '</span>' + esc(s.name) + '</span><span class="left' + (past ? '' : left === 0 ? ' today' : left <= 3 ? ' soon' : '') + '">' + (past ? '종료' : leftText(a.due_at)) + '</span></div>'
+  return '<article class="card task ' + (isOwn(a) ? 'own ' : '') + color(a.subject_id) + (big ? ' full' : '') + readyClass(a) + '" data-card="' + a.id + '"><div class="card-top"><span class="sj"><span class="badge">' + icon(kind(a.subject_id)) + '</span><span>' + esc(s.name) + (isOwn(a) ? ' <em class="mine-tag">내 일정</em>' : '') + '</span></span><span class="left' + (past ? '' : left === 0 ? ' today' : left <= 3 ? ' soon' : '') + '">' + (past ? '종료' : leftText(a.due_at)) + '</span></div>'
     + (big ? '<h2>' + esc(a.title) + '</h2>' : '<h4><a href="#day/' + dateKey(a.due_at) + '" data-go="' + dateKey(a.due_at) + '">' + esc(a.title) + '</a></h4>')
     + '<ul class="facts"><li class="when">' + icon('clock') + esc(big ? timeText(a.due_at) : whenText(a.due_at)) + '</li><li>' + icon(a.gc ? 'lock' : 'group') + esc(target(a)) + '</li><li>' + icon(a.gc ? 'check' : 'user') + who + '</li></ul>'
     + (a.detail ? '<p>' + esc(a.detail) + '</p>' : big ? '<p class="none">' + (a.gc ? '클래스룸에 적힌 설명이 없습니다.' : '선생님이 적은 안내가 아직 없습니다.') + '</p>' : '') + statusCtl(a) + '<div class="ops">'
     + (past ? '' : '<a class="btn btn-sm" target="_blank" rel="noopener" aria-label="구글 캘린더에 추가" href="' + esc(calendarUrl(a)) + '">캘린더에 추가</a>')
     + (a.link ? '<a class="btn btn-sm" target="_blank" rel="noopener noreferrer" href="' + esc(a.link) + '">클래스룸에서 열기</a>' : '')
-    + askBtn(a) + (big && openQ(a) ? '<button class="btn btn-sm" data-open-q="' + a.id + '">공개 질문 ' + openQ(a) + '개</button>' : '')
+    + (big && a.gc ? '<button class="btn btn-sm" data-room="' + esc(a.subject_id) + '" data-to="' + (isOwn(a) ? 'class' : 'own') + '">' + (isOwn(a) ? '반 일정으로 옮기기' : '내 일정으로 옮기기') + '</button>' : '') + askBtn(a) + (big && openQ(a) ? '<button class="btn btn-sm" data-open-q="' + a.id + '">공개 질문 ' + openQ(a) + '개</button>' : '')
     + (canEdit(a.subject_id) ? '<button class="btn btn-sm" data-do="edit" data-id="' + a.id + '">수정</button>' : '')
     + (me.own.includes(a.subject_id) ? '<button class="btn btn-sm btn-danger" data-do="del" data-id="' + a.id + '">삭제</button>' : '') + '</div></article>';
 }
@@ -425,7 +440,7 @@ function showPage() {
 }
 function renderDay() {
   if (!page) { $('day-cards').innerHTML = ''; return; }
-  const list = mine().filter(a => dateKey(a.due_at) === page), left = dday(page + 'T00:00:00+09:00');
+  const list = mine().filter(a => dateKey(a.due_at) === page).sort((a, b) => isOwn(a) - isOwn(b)), left = dday(page + 'T00:00:00+09:00');
   $('day-title').textContent = dayText(page);
   $('day-sub').textContent = !loaded ? '일정을 불러오는 중…' : (list.length ? nounIs(list) + ' ' + list.length + '개 있습니다' : '수행평가가 없는 날입니다') + (left === 0 ? '\n오늘입니다' : left > 0 ? '\n' + left + '일 남았습니다' : '');
   $('day-cards').innerHTML = list.map(a => card(a, true)).join('') + dayNotes(page).map(n => '<button class="memo-card" data-open-note="' + n.id + '"><span class="badge">' + icon('pen') + '</span><span><b>' + esc(noteName(n)) + '</b><small>내 노트, 나만 보임' + (n.files.length ? ', 파일 ' + n.files.length + '개' : '') + (n.links.length ? ', 링크 ' + n.links.length + '개' : '') + '</small></span></button>').join('');
@@ -467,9 +482,9 @@ const peek = $('peek');
 if (navigator.userAgentData) root.dataset.lens = 'on';     // 가장자리 굴절은 크롬 계열만 그릴 수 있다
 function hidePeek() { peek.classList.remove('on'); }
 function showPeek(cell) {
-  const k = cell.dataset.day, on = mine().filter(a => dateKey(a.due_at) === k && inView(a)).sort((a, b) => !!a.gc - !!b.gc), memo = see === 'school' ? [] : dayNotes(k), was = peek.classList.contains('on');
+  const k = cell.dataset.day, on = mine().filter(a => dateKey(a.due_at) === k && inView(a)).sort((a, b) => isOwn(a) - isOwn(b)), memo = see === 'class' ? [] : dayNotes(k), was = peek.classList.contains('on');
   $('peek-body').innerHTML = '<b class="peek-day">' + dayText(k) + '</b>' + (on.slice(0, 3).map(a => { const s = subj(a.subject_id);
-    return '<div class="peek-item"><span class="tag ' + color(a.subject_id) + '">' + icon(kind(a.subject_id)) + esc(s.name) + '</span><b>' + esc(a.title) + '</b><span>' + esc(timeText(a.due_at)) + ', ' + esc(target(a)) + '</span>' + (a.detail ? '<p>' + esc(a.detail) + '</p>' : '') + '</div>'; }).join('') + memo.slice(0, 2).map(n => '<div class="peek-item"><span class="tag memo">' + icon('lock') + '내 노트, 나만 보임</span><b>' + esc(noteName(n)) + '</b></div>').join('')
+    return '<div class="peek-item"><span class="tag ' + color(a.subject_id) + '">' + icon(kind(a.subject_id)) + esc(s.name) + '</span><b>' + esc(a.title) + '</b><span>' + esc(timeText(a.due_at)) + ', ' + esc(target(a)) + '</span>' + (a.detail ? '<p>' + esc(a.detail) + '</p>' : '') + '</div>'; }).join('') + memo.slice(0, 2).map(n => '<div class="peek-item"><span class="tag s-mine">' + icon('pen') + '내 노트</span><b>' + esc(noteName(n)) + '</b></div>').join('')
     || '<span class="peek-none">수행평가가 없습니다</span>') + (on.length > 3 ? '<span class="peek-none">외 ' + (on.length - 3) + '개</span>' : '');
   peek.classList.toggle('small', !on.length && !memo.length);
   const r = cell.getBoundingClientRect(), w = peek.offsetWidth, h = peek.offsetHeight, up = r.top - h - 6 > 76;
@@ -491,7 +506,7 @@ $('gate-month').textContent = monthTitle(month); $('gate-cal').innerHTML = calen
 // ===== 자동 저장 =====
 // 바꾼 내용은 먼저 이 기기에 적어 두고 서버로 보낸다. 인터넷이 끊겨도 다음에 이어서 저장한다.
 let uid = '', pend = { p:{}, n:{}, s:null }, saving = null, saveTimer, stale = false;
-const acked = new Map(), dropped = new Set();        // 서버가 저장했다고 답한 시각, 이번에 지운 노트
+let lastSet = null; const acked = new Map(), dropped = new Set();        // 서버가 저장했다고 답한 시각, 이번에 지운 노트
 let prog = new Map(), notes = [], cur = null, gcLink = null, logs = { acc:[], all:[] }, logView = 'acc';
 const dirty = () => Object.keys(pend.p).length || Object.keys(pend.n).length || pend.s;
 function keepPend() { if (!uid) return; if (dirty()) box.setItem('sp-pend-' + uid, JSON.stringify(pend)); else box.removeItem('sp-pend-' + uid); }
@@ -504,7 +519,7 @@ async function flush() {
     ...Object.entries(now.p).map(([id, v]) => [() => { acked.set(id, Date.now()); if (now.p[id] === v) delete now.p[id]; }, id.startsWith('gc-') ? sb.from('sp_classroom').update({ status:v }).eq('work_id', id.slice(3)) : sb.from('sp_progress').upsert({ assessment_id:id, status:v }, { onConflict:'user_id,assessment_id' })]),
     ...Object.entries(now.n).map(([id, v]) => [() => { acked.set(id, Date.now()); if (now.n[id] === v) delete now.n[id]; }, sb.from('sp_notes').upsert(v, { onConflict:'id' })]),
   ];
-  if (now.s) { const v = now.s; jobs.push([() => { if (now.s === v) now.s = null; }, sb.from('sp_settings').upsert(v, { onConflict:'user_id' })]); }
+  if (now.s) { const v = now.s; jobs.push([() => { acked.set('set', Date.now()); lastSet = v; if (now.s === v) now.s = null; }, sb.from('sp_settings').upsert(v, { onConflict:'user_id' })]); }
   let left = false, bad = '';
   saving = Promise.all(jobs.map(async ([drop, q]) => { try { await run(q); drop(); } catch (e) { if (/^(22|23|P0)/.test(e.code || '')) { drop(); if (e.code !== '23503') bad = errText(e); } else left = true; } }));
   await saving; saving = null;
@@ -667,8 +682,14 @@ function renderGc() {
   $('set-gc').hidden = !tracks(); const on = !!gcLink;
   $('gc-state').textContent = !on ? '연결하면 제출 기한이 있는 클래스룸 과제가 내 달력에 자동으로 표시됩니다. 가져온 과제는 나만 볼 수 있습니다. 구글 심사를 받지 않은 학생 서비스라서 구글이 확인되지 않은 앱이라고 안내할 수 있습니다. 원하지 않으면 연결하지 않아도 됩니다.' : gcLink.error ? GC_MSG[gcLink.error] || GC_MSG.google : '연결됨. ' + (gcLink.synced_at ? '마지막으로 가져온 시각: ' + whenText(gcLink.synced_at) : '');
   $('set-agree').textContent = full.agreed_at ? dayOnly(full.agreed_at) + '에 동의했습니다. 철회하거나 정보를 지우려면 방침에 적힌 이메일로 요청하세요.' : '';
+  const list = subjects.filter(s => s.id.startsWith('gc-')); $('set-rooms').hidden = !tracks() || !list.length;
+  $('room-list').innerHTML = list.map(s => '<label class="room"><span><b>' + esc(s.name) + '</b><small>' + esc(s.full) + '</small></span><select data-room-set="' + esc(s.id) + '">' + [['class', '반 일정'], ['own', '내 일정'], ['hide', '숨기기']].map(([k, t]) => '<option value="' + k + '"' + (roomOf(s.id) === k ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>').join('');
   $('gc-go').textContent = !on ? '클래스룸 연결' : gcLink.error ? '다시 연결' : '지금 가져오기'; $('gc-off').hidden = !on;
 }
+// 같은 수업의 과제를 모두 옮긴다
+function setRoom(sid, to) { rooms = { ...rooms, [sid.slice(3)]:to }; saveSet(); toast('"' + subj(sid).name + '" 수업을 ' + { class:'반 일정으로 옮겼습니다', own:'내 일정으로 옮겼습니다', hide:'숨겼습니다' }[to]); render(); }
+document.addEventListener('change', e => { const sid = e.target.dataset?.roomSet; if (sid) { setRoom(sid, e.target.value); document.querySelector('[data-room-set="' + CSS.escape(sid) + '"]')?.focus({ preventScroll:true }); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-room]'); if (b) { const sid = b.dataset.room; setRoom(sid, b.dataset.to); $('day-cards').querySelector('[data-room="' + CSS.escape(sid) + '"]')?.focus({ preventScroll:true }); } });
 $('out-others').onclick = e => act(e.currentTarget, async () => { const { error } = await sb.auth.signOut({ scope:'others' }); if (error) throw error; }, '다른 기기에서 모두 로그아웃했습니다');
 $('gc-go').onclick = async e => {
   const b = e.currentTarget;
@@ -833,7 +854,7 @@ $('my-class').innerHTML = '<option value="">전체 반</option>' + classes; $('f
 $('set-class').innerHTML = $('my-class').innerHTML;
 const showSet = (k, v) => { $('my-' + k).value = $('set-' + k).value = v || ''; localStorage.setItem('sp-my-' + k, v || ''); };
 const modes = document.querySelectorAll('[data-mode]');
-function saveSet() { if (!me) return; pend.s = { grade:Number($('my-grade').value) || null, class_no:Number($('my-class').value) || null, mode:localStorage.getItem('sp-mode') || 'light' }; later(150); }
+function saveSet() { if (!me) return; pend.s = { grade:Number($('my-grade').value) || null, class_no:Number($('my-class').value) || null, mode:localStorage.getItem('sp-mode') || 'light', rooms }; later(150); }
 for (const k of ['grade', 'class']) { showSet(k, localStorage.getItem('sp-my-' + k)); for (const p of ['my-', 'set-']) $(p + k).onchange = e => { showSet(k, e.target.value); saveSet(); morph('list', tagCards, render, tagCards); }; }
 modes.forEach(m => { m.value = applyMode(); m.onchange = () => { localStorage.setItem('sp-mode', m.value); applyMode(); modes.forEach(x => x.value = m.value); saveSet(); }; });
 
@@ -842,5 +863,16 @@ const motionBtns = document.querySelectorAll('[data-motion]:not(html)');
 const showMotion = () => motionBtns.forEach(b => b.textContent = root.dataset.motion === 'off' ? '움직임 켜기' : '움직임 끄기');
 motionBtns.forEach(b => b.onclick = () => { const off = root.dataset.motion !== 'off'; if (off) { root.dataset.motion = 'off'; $('hero').getAnimations({ subtree:true }).forEach(x => x.cancel()); } else delete root.dataset.motion; localStorage.setItem('sp-motion', off ? 'off' : 'on'); showMotion(); });
 showMotion();
+
+// 열어 둔 화면이 옛 버전이면 새로 연다. 고친 내용이 열어 둔 탭에도 바로 닿는다. 쓰던 글이 있으면 알리기만 한다.
+async function checkNew() {
+  let v; try { v = (await import('./version.js?t=' + Date.now())).default; } catch { return; }
+  if (v === VERSION || sessionStorage.getItem('sp-new') === v) return;
+  await flush();
+  if (dirty() || document.querySelector('.modal-overlay.active') || document.activeElement?.matches('textarea,input:not([type=checkbox]):not([type=radio])') || $('req-text').value.trim() || [...drafts.values()].some(x => x.trim())) return toast('새 버전이 나왔습니다. 쓰던 내용을 마치고 새로고침하세요.');
+  sessionStorage.setItem('sp-new', v); location.reload();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNew(); });
+setInterval(() => { if (!document.hidden) checkNew(); }, 10 * 60e3);
 
 start();

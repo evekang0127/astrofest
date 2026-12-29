@@ -7,6 +7,8 @@ if (location.hostname === 'evekang0127.github.io') location.replace('https://suh
 window.AGREE = '2026-12-29';
 // 로그인하기 전에 동의했는지: 구글 로그인을 다녀오는 10분 동안만 기억하고, 로그인하면 계정에 기록한다
 window.agreedNow = function () { var e = (sessionStorage.getItem('sp-agree') || '').split('|'); return e[0] === AGREE && Date.now() - e[1] < 6e5; };
+// 페이지 사이의 전환 효과가 느려서 취소되어도 오류로 남기지 않는다
+['pageswap', 'pagereveal'].forEach(function (n) { addEventListener(n, function (e) { var t = e.viewTransition; if (t) [t.ready, t.finished, t.updateCallbackDone].forEach(function (p) { p && p.catch(function () {}); }); }); });
 (function () {
   var dark = matchMedia('(prefers-color-scheme: dark)');
   window.applyMode = function () {
