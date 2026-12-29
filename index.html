@@ -140,6 +140,8 @@ footer { border-top:1px solid var(--line); padding:24px 0 40px; font-size:14px; 
 .toast { position:fixed; left:50%; bottom:24px; z-index:30; transform:translateX(-50%); width:max-content; max-width:calc(100% - 32px); padding:12px 20px; border-radius:6px; background:var(--ink); color:var(--page); font-weight:500; visibility:hidden; opacity:0; transition:opacity .2s; }
 .toast.show { visibility:visible; opacity:1; }
 
+.gate-main .legal { margin:28px 0 0; font-size:14px; }
+
 @media (max-width:900px) {
   .board { grid-template-columns:minmax(0,1fr); gap:32px; }
   .gate-main { grid-template-columns:minmax(0,1fr); gap:40px; align-items:start; padding-block:24px 48px; }
@@ -173,6 +175,7 @@ footer { border-top:1px solid var(--line); padding:24px 0 40px; font-size:14px; 
         <dt>일정 도우미</dt><dd>선생님이 맡긴 과목의 일정을 올립니다.</dd>
         <dt>선생님</dt><dd>과목과 일정을 정하고 도우미를 지정합니다.</dd>
       </dl>
+      <p class="legal"><a href="privacy.html">개인정보처리방침</a></p>
     </div>
     <div aria-hidden="true"><div class="cal-head"><h2 id="gate-month"></h2></div><div class="cal" id="gate-cal"></div></div>
   </div>
@@ -251,7 +254,7 @@ footer { border-top:1px solid var(--line); padding:24px 0 40px; font-size:14px; 
   </div>
 </section>
 
-<footer><div class="wrap">학생이 만든 서비스입니다. 정확한 일정은 담당 선생님의 안내를 확인하세요.</div></footer>
+<footer><div class="wrap">학생이 만든 서비스입니다. 정확한 일정은 담당 선생님의 안내를 확인하세요. <a href="privacy.html">개인정보처리방침</a></div></footer>
 </div>
 
 <!-- 일정 등록·수정 창 -->
