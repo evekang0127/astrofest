@@ -140,7 +140,7 @@ header nav a[aria-current] { box-shadow:0 3px 0 var(--gold); } #app > .here { mi
 #scope { font-size:19px; color:var(--soft); }
 
 /* 자동 로그인 대기 화면 */
-.wait { display:none; } [data-auto] .wait { display:grid; place-content:center; justify-items:center; gap:16px; min-height:100vh; color:var(--soft); } [data-auto] #gate { display:none; }
+.wait { display:none; } [data-auto] .wait { display:grid; place-content:center; justify-items:center; gap:16px; min-height:100vh; color:var(--soft); } [data-auto] #gate,[data-consent] #gate,[data-consent] #app,:root:not([data-consent]) .consent { display:none; }
 .gate-more { display:flex; align-items:center; gap:4px 16px; flex-wrap:wrap; margin:12px 0 4px; }
 
 /* 체크박스와 진행 상황 */
@@ -386,6 +386,20 @@ button.day .num { transition:transform .25s cubic-bezier(.3,1.7,.5,1); } button.
 /* 과목 색: 진한 색 하나(--s)만 정하면 연한 바탕과 테두리는 거기서 섞어 만든다 */
 .s-korean { --s:#b4473a; } .s-math { --s:#2463b5; } .s-english { --s:#6a4bb5; } .s-lang { --s:#a5407a; } .s-hanja { --s:#8a2f2f; } .s-science { --s:#1f7a5c; } .s-physics { --s:#3f4fae; } .s-chem { --s:#0f7480; } .s-bio { --s:#3f7d2c; } .s-earth { --s:#27447a; } .s-social { --s:#8f5f0e; } .s-geo { --s:#2a786c; } .s-history { --s:#7a5132; } .s-pe { --s:#bd4f16; } .s-music { --s:#b53a72; } .s-art { --s:#9a3a9e; } .s-info { --s:#22627a; } .s-tech { --s:#5a6672; } .s-career { --s:#5a7312; } .s-etc { --s:#4a6078; }
 [class*=s-] { --c:color-mix(in srgb,var(--s) 20%,#fff); }
+
+/* 개인정보 동의 */
+.consent-main { max-width:920px; padding-block:40px 72px; } .consent-main h1 { font-size:42px; outline:0; } .consent-main .lead { font-size:19px; color:var(--soft); margin:8px 0 28px; } .consent-main > p:not(.lead) { margin-top:16px; }
+.terms { margin-bottom:24px; border-top:2px solid var(--accent); } .terms th,.terms td { white-space:normal; vertical-align:top; padding:16px 20px 16px 0; } .terms thead th { padding-block:10px; } .terms tbody th { color:var(--ink); font-size:17px; width:19%; } .terms td:nth-child(2) { width:35%; } .terms tbody tr:hover { background:none; }
+.agree { margin-top:28px; padding:16px 20px; border:1px solid var(--line); border-radius:12px; background:var(--tint); display:grid; gap:4px; justify-items:start; } .agree legend { padding:0 6px; font-weight:600; } .agree .tick { min-height:44px; } #agree-yes[disabled] { cursor:not-allowed; }
+/* 나만 보는 일정: 점선과 자물쇠 */
+.mark.own { background:var(--sheet); color:var(--ink); border:1.5px dashed var(--s); padding:.5px 2px; } :root[data-theme=dark] .mark.own { border-color:var(--c); } :root[data-theme=dark] .mark.own .ico { color:var(--c); }
+.card.own { border-style:dashed; border-color:var(--soft); }
+#cal-own { margin-top:20px; } .legend { list-style:none; margin-top:14px; display:grid; gap:12px; } .legend li { display:grid; grid-template-columns:34px 1fr; gap:10px; align-items:start; } .legend .mark { height:24px; margin-top:2px; } .legend b { display:block; font-size:16px; line-height:1.5; } .legend small { display:block; font-size:15px; line-height:1.5; color:var(--soft); }
+@media (max-width:640px) {
+  .consent-main { padding-block:24px 48px; } .consent-main h1 { font-size:30px; }
+  .terms thead { display:none; } .terms,.terms tbody,.terms tr,.terms th,.terms td { display:block; width:auto !important; } .terms tr { padding:14px 0; border-bottom:1px solid var(--line); } .terms th,.terms td { border:0; padding:2px 0 !important; } .terms td::before { content:attr(data-l); display:inline-block; width:44px; text-indent:0; color:var(--soft); font-size:15px; } .terms td { padding-left:44px !important; text-indent:-44px; }
+  .consent .acts .btn { flex:1 1 100%; } .day .mark.own { height:8px; background:none; border:1.5px solid var(--s); } :root[data-theme=dark] .day .mark.own { border-color:var(--c); } .legend .mark { height:24px; } .legend .mark .ico { display:block; }
+}
 
 .doc { max-width:760px; padding-block:40px 64px; }
 .doc h1 { font-size:42px; margin-bottom:8px; text-align:center; } .doc h1 + p { text-align:center; color:var(--soft); } .doc h2 { font-size:24px; margin:32px 0 8px; } .doc p { margin-bottom:10px; } .doc ul { padding-left:20px; } .doc li { margin-bottom:6px; } a.brand { text-decoration:none; }

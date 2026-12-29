@@ -2,7 +2,7 @@
 const SB_URL = 'https://kqwpvdyitmvtthgfywvs.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtxd3B2ZHlpdG12dHRoZ2Z5d3ZzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE3OTUwMzUsImV4cCI6MjEwNzM3MTAzNX0.L6hjJ-l-Cl2Iud7A9ahHHpVWFbLFTap_ihAU-6Uon7o';   // 공개해도 되는 키. 권한은 supabase/schema.sql의 규칙이 막는다.
 const CLASS_COUNT = 12;     // 학년당 반 수
-if (!window.supabase) { delete document.documentElement.dataset.auto; document.getElementById('login-btn').textContent = '불러오지 못했습니다. 새로고침하세요'; throw new Error('supabase-js 로드 실패'); }
+if (!window.supabase) { delete document.documentElement.dataset.auto; delete document.documentElement.dataset.consent; document.getElementById('login-btn').textContent = '불러오지 못했습니다. 새로고침하세요'; throw new Error('supabase-js 로드 실패'); }
 const { createClient } = window.supabase;
 // 로그인 유지: 켜면 이 브라우저에 남아 다음에 자동으로 로그인되고, 끄면 창을 닫을 때 지워진다.
 const kept = () => localStorage.getItem('sp-keep') !== 'off';
@@ -11,7 +11,8 @@ const box = {
   setItem: (k, v) => { (kept() ? localStorage : sessionStorage).setItem(k, v); (kept() ? sessionStorage : localStorage).removeItem(k); },
   removeItem: k => { sessionStorage.removeItem(k); localStorage.removeItem(k); },
 };
-const sb = createClient(SB_URL, SB_KEY, { auth:{ storage:box } });
+// pkce: 주소에 로그인 정보가 실리지 않고, 다른 사람이 만든 로그인 주소로는 들어올 수 없다.
+const sb = createClient(SB_URL, SB_KEY, { auth:{ storage:box, flowType:'pkce' } });
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -39,7 +40,7 @@ async function run(query) { const { data, error } = await query; if (error) thro
 async function change(query) { const rows = await run(query.select('id')); if (!rows.length) throw { code:'42501' }; }
 async function act(btn, job, done) {
   if (btn.disabled) return; btn.disabled = true;
-  try { await job(); await load(); if (done) toast(done); } catch (e) { toast(errText(e)); } finally { btn.disabled = false; }
+  try { await job(); await load(); if (done && me) toast(done); } catch (e) { toast(errText(e)); } finally { btn.disabled = false; }
 }
 // ===== 화면 전환: 누른 것이 도착한 곳의 제목이나 창으로 변한다 =====
 const root = document.documentElement, still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -68,10 +69,42 @@ function ask(text, yes, job) { $('confirm-text').textContent = text; $('confirm-
 
 // ===== 로그인 =====
 // sp-who: 30분 자동 로그아웃 뒤에 같은 계정으로 한 번에 다시 들어오게 해 준다. 직접 로그아웃하면 지운다.
+let gateMsg = '', onAgree = null, leaving = false;
 function showGate(msg) {
+  if (localStorage.getItem('sp-agreed') !== AGREE && !agreedNow()) { gateMsg = msg || ''; showConsent(null, msg); } else delete root.dataset.consent;
   const who = localStorage.getItem('sp-who'); delete root.dataset.auto; $('app').hidden = true; $('gate').hidden = false; $('gate-msg').hidden = !msg; $('gate-msg').textContent = msg || '';
   $('login-btn').disabled = false; $('login-btn').textContent = who ? who.split('@')[0] + ' 계정으로 계속하기' : '학교 구글 계정으로 로그인'; $('login-other').hidden = !who;
 }
+// 개인정보 동의. next가 있으면 이미 로그인한 사람이다. 동의하기 전에는 앱을 열지 않고 로그인 기록도 남기지 않는다.
+const agreeBoxes = [$('agree-use'), $('agree-age')];
+const checkAgree = () => { $('agree-yes').disabled = !agreeBoxes.every(c => c.checked); };
+function showConsent(next, msg) {
+  onAgree = next; delete root.dataset.auto; root.dataset.consent = ''; agreeBoxes.forEach(c => c.checked = false); checkAgree();
+  $('consent-msg').hidden = !msg; $('consent-msg').textContent = msg || ''; $('agree-no').textContent = next ? '동의하지 않고 로그아웃' : '동의하지 않음';
+}
+agreeBoxes.forEach(c => { c.checked = false; c.onchange = checkAgree; });
+$('consent-form').onsubmit = async e => {
+  e.preventDefault(); if (!agreeBoxes.every(c => c.checked) || $('agree-yes').disabled) return;
+  if (onAgree) {
+    $('agree-yes').disabled = true;
+    try { await agree(); } catch (x) { checkAgree(); $('consent-msg').hidden = false; $('consent-msg').textContent = errText(x); return; }
+    return onAgree();
+  }
+  sessionStorage.setItem('sp-agree', AGREE + '|' + Date.now());
+  morph('page', () => tag($('consent-title'), 'hero'), () => { showGate(gateMsg); scrollTo({ top:0, behavior:'instant' }); }, tagGate); $('login-btn').focus({ preventScroll:true });
+};
+$('agree-no').onclick = async () => {
+  sessionStorage.removeItem('sp-agree');
+  if (onAgree) { await leave(); localStorage.removeItem('sp-agreed'); clearAll(); localStorage.removeItem('sp-who'); }
+  showConsent(null, '동의하지 않으면 DSA를 이용할 수 없습니다. 마음이 바뀌면 아래 두 항목에 체크하고 계속하세요.'); $('consent-title').focus();
+};
+async function agree() { full.agreed_at = await run(sb.rpc('sp_agree', { p_version:AGREE })); full.agreed = AGREE; localStorage.setItem('sp-agreed', AGREE); sessionStorage.removeItem('sp-agree'); }
+// 이 기기에서만 로그아웃한다. 인터넷이 끊겨도 이 기기의 로그인 정보는 지워진다.
+async function leave() { leaving = true; try { await sb.auth.signOut({ scope:'local' }); } catch { /* 아래에서 직접 지운다 */ } for (const s of [localStorage, sessionStorage]) Object.keys(s).filter(k => /^sb-.+-auth-token/.test(k)).forEach(k => s.removeItem(k)); leaving = false; }
+// 다른 탭이나 다른 기기에서 로그아웃하면 이 화면의 내용도 바로 치운다. 다른 탭에서 다른 사람이 로그인하면 새로 연다.
+const OVER = '로그인이 끝났습니다. 학교 구글 계정으로 다시 로그인하세요.';
+async function over(msg) { closeNow(); clearAll(); await leave(); showGate(msg); }
+sb.auth.onAuthStateChange((e, s) => { if (leaving || !uid) return; if (e === 'SIGNED_OUT') { closeNow(); clearAll(); showGate(OVER); } else if (s?.user && s.user.id !== uid) location.reload(); });
 async function signIn(who) {
   touch();
   const { error } = await sb.auth.signInWithOAuth({ provider:'google', options:{ redirectTo: location.origin + location.pathname, queryParams: who ? { login_hint:who } : { prompt:'select_account' } } });
@@ -81,7 +114,7 @@ $('login-btn').onclick = () => signIn(localStorage.getItem('sp-who'));
 $('login-other').onclick = () => signIn();
 $('logout-btn').onclick = async () => {
   await flush(); if (dirty()) return toast('아직 저장하지 못한 내용이 있습니다. 인터넷 연결을 확인하고 다시 로그아웃하세요.');
-  await visit('out'); await sb.auth.signOut(); localStorage.removeItem('sp-who'); morph('page', tagApp, () => { clearAll(); showGate(); }, tagGate);
+  await visit('out'); await leave(); localStorage.removeItem('sp-who'); morph('page', tagApp, () => { clearAll(); showGate(); }, tagGate);
 };
 const keepBoxes = document.querySelectorAll('[data-keep]');
 keepBoxes.forEach(c => { c.checked = kept(); c.onchange = () => {
@@ -93,7 +126,7 @@ const tagGate = () => { tag($('gate-cal'), 'cal'); tag(document.querySelector('.
 const tagApp = () => { tag($('cal'), 'cal'); tag($('hero-title'), 'hero'); };
 function clearAll() {
   clearTimeout(saveTimer); me = full = null; asStudent = false; loaded = false; uid = ''; pend = { p:{}, n:{}, s:null }; prog = new Map(); notes = []; cur = null; gcLink = null; logs = { acc:[], all:[] }; talks = []; helped = []; tcur = null; talkTag = ''; talkSeq++; shown = { id:null, last:0 }; drafts.clear(); lines.clear(); acked.clear(); dropped.clear();
-  urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); for (const id of ['n-title', 'n-body', 'n-day', 'n-url', 'log-q', 'c-text', 'ask-text']) $(id).value = ''; for (const id of ['board', 'n-list', 'n-att', 'log-table', 'mine-sum', 'set-who', 'profile-sub', 'saved', 't-list', 'c-msgs', 'c-title', 'c-sub', 'ask-what', 'talk-n']) $(id).innerHTML = ''; $('editor').hidden = $('chat').hidden = $('talk-n').hidden = true; $('big-img').removeAttribute('src');
+  urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); for (const id of ['n-title', 'n-body', 'n-day', 'n-url', 'log-q', 'c-text', 'ask-text', 'f-title', 'f-detail', 'search', 'subject-name', 'staff-name', 'staff-email']) $(id).value = ''; for (const id of ['board', 'n-list', 'n-att', 'log-table', 'mine-sum', 'set-who', 'profile-sub', 'saved', 't-list', 'c-msgs', 'c-title', 'c-sub', 'ask-what', 'talk-n', 'hero-title', 'hero-sub', 'soon', 'who', 'set-agree', 'gc-state', 'confirm-text', 'peek-body', 'day-title', 'day-sub', 'home-sub']) $(id).innerHTML = ''; $('editor').hidden = $('chat').hidden = $('talk-n').hidden = true; $('big-img').removeAttribute('src');
   for (const id of ['my-grade', 'my-class']) { localStorage.removeItem('sp-' + id); $(id).value = $(id.replace('my', 'set')).value = ''; }
   $('home-body').innerHTML = ''; $('day-cards').innerHTML = ''; items = subjects = helpers = staff = reqs = []; localStorage.removeItem('sp-last'); $('cards').innerHTML = $('cal').innerHTML = $('subjects').innerHTML = $('staff-list').innerHTML = $('req-list').innerHTML = $('req-text').value = '';
 }
@@ -102,29 +135,40 @@ function clearAll() {
 const IDLE = 30 * 60e3;
 function touch() { localStorage.setItem('sp-last', Date.now()); }
 const idle = () => (full.admin || full.teacher || full.helper.length) && Date.now() - Number(localStorage.getItem('sp-last') || Date.now()) > IDLE;
-async function idleOut() { if (!me || !idle()) return false; closeNow(); await Promise.race([flush(), new Promise(ok => setTimeout(ok, 2000))]); if (!me) return true; clearAll(); await sb.auth.signOut({ scope:'local' }); showGate('30분 동안 사용하지 않아 로그아웃했습니다.'); return true; }
+async function idleOut() { if (!me || !idle()) return false; closeNow(); await Promise.race([flush(), new Promise(ok => setTimeout(ok, 2000))]); if (!me) return true; await over('30분 동안 사용하지 않아 로그아웃했습니다.'); return true; }
 for (const e of ['pointerdown','keydown']) addEventListener(e, async () => { if (me && !await idleOut()) touch(); }, true);
 setInterval(idleOut, 15000);
 
 async function start() {
   const back = new URLSearchParams(location.search + '&' + location.hash.slice(1));
   const { data:{ session } } = await sb.auth.getSession();
-  if (!session) return showGate(back.get('error') ? '로그인하지 못했습니다. 학교에서 외부 앱 로그인을 막아 두었을 수 있습니다.' : '');
+  if (/[?&#](code|error|error_description|access_token)=/.test(location.search + location.hash)) history.replaceState(null, '', location.pathname);      // 쓰고 남은 로그인 정보를 주소에서 지운다
+  if (!session) return showGate(back.get('error') ? '로그인하지 못했습니다. 학교에서 외부 앱 로그인을 막아 두었을 수 있습니다.' : back.get('code') || back.get('access_token') ? '로그인을 마치지 못했습니다. 다시 로그인하세요.' : '');
   uid = session.user?.id || ''; readPend();
   try { await pull(); } catch { return showGate('서버에 연결하지 못했습니다. 새로고침해 보세요.'); }
-  if (!full.allowed) { clearAll(); await sb.auth.signOut(); return showGate('학교 계정이 아닙니다. 학교에서 받은 구글 계정으로 로그인하세요.'); }
+  if (!full.allowed) return over(full.email ? '학교 계정이 아닙니다. 학교에서 받은 구글 계정으로 로그인하세요.' : OVER);
   if (await idleOut()) return;
+  if (full.agreed !== AGREE) {
+    if (!agreedNow()) return showConsent(() => enter(session), full.agreed ? '안내 내용이 바뀌었습니다. 다시 읽고 동의해 주세요.' : '');
+    try { await agree(); } catch (x) { return showConsent(() => enter(session), errText(x)); }
+  }
+  enter(session);
+}
+function enter(session) {
+  localStorage.setItem('sp-agreed', AGREE);
   touch(); if (kept()) localStorage.setItem('sp-who', full.email);
   // 전에 이 기기에만 저장하던 '준비 완료' 표시를 계정으로 옮긴다
   try { const old = 'sp-ready-' + uid; for (const id of JSON.parse(localStorage.getItem(old)) || []) if (!prog.has(id) && items.some(a => a.id === id)) { prog.set(id, 'done'); pend.p[id] = 'done'; } localStorage.removeItem(old); } catch {}
   loaded = true; showPage();
-  morph('page', tagGate, () => { delete root.dataset.auto; $('gate').hidden = true; $('app').hidden = false; render(); renderManage(); if (place === 'notes') renderEditor(); countUp(); }, tagApp);
+  morph('page', () => 'consent' in root.dataset ? tag($('consent-title'), 'hero') : tagGate(), () => { delete root.dataset.auto; delete root.dataset.consent; $('gate').hidden = true; $('app').hidden = false; render(); renderManage(); if (place === 'notes') renderEditor(); countUp(); }, tagApp);
   if (dirty()) later(100);
   visit('in'); gcStart(session);
 }
 // 선생님·관리자가 학생 화면을 미리 볼 때는 화면에서만 학생으로 바꾼다. 실제 권한은 서버가 따로 판단한다.
 const seen = () => asStudent ? { ...full, admin:false, teacher:false, own:[], helper:[] } : full;
 const isStaff = () => me.admin || me.teacher;
+// 미리 보기에서는 내 클래스룸 과제와 노트를 숨긴다. 다른 학생에게는 보이지 않는 것이기 때문이다.
+const dayNotes = k => asStudent ? [] : notes.filter(n => n.day === k);
 function preview(on) { asStudent = on; me = seen(); morph('page', () => {}, () => { history.pushState(null, '', '#home'); showPage(); render(); renderManage(); scrollTo({ top:0, behavior:'instant' }); }, () => {}); }
 $('preview-off').onclick = () => preview(false);
 async function pull() {
@@ -158,7 +202,7 @@ async function pull() {
   notes = [...oldNotes.filter(n => n.blank || (newer(n.id) && !saved.some(x => x.id === n.id))), ...saved.filter(n => !dropped.has(n.id)).map(mineNote)]; for (const n of Object.values(pend.n)) { const i = notes.findIndex(x => x.id === n.id); if (i < 0) notes.unshift({ ...n }); else notes[i] = { ...n }; }
   const set = pend.s || sets[0]; if (set) { showSet('grade', set.grade); showSet('class', set.class_no); localStorage.setItem('sp-mode', set.mode); applyMode(); modes.forEach(m => m.value = set.mode); }
 }
-async function load() { await pull(); loaded = true; render(); renderManage(); if (place === 'notes' && !$('editor').contains(document.activeElement)) renderEditor(); }
+async function load() { await pull(); if (!full.allowed) return over(full.email ? '이 계정으로는 더 이용할 수 없습니다. 관리자에게 문의하세요.' : OVER); loaded = true; render(); renderManage(); if (place === 'notes' && !$('editor').contains(document.activeElement)) renderEditor(); }
 async function refresh() { try { await load(); } catch { $('hero-title').textContent = '일정을 불러오지 못했습니다'; $('hero-sub').textContent = '인터넷 연결을 확인하고 새로고침하세요.'; } }
 
 // ===== 달력 =====
@@ -170,14 +214,19 @@ const PAGES = ['home', 'schedule', 'tasks', 'requests', 'talk', 'manage', 'staff
 const PANES = { profile:'내 페이지', notes:'노트', settings:'설정' }, sect = () => place in PANES ? 'profile' : place;     // 내 프로필 안의 세 페이지
 function moveMonth(n) { const [y, m] = month.split('-').map(Number); month = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); root.dataset.dir = n > 0 ? 'next' : 'prev'; morph('cal', () => tag($('cal'), 'cal'), render, () => tag($('cal'), 'cal')); }
 function monthTitle(key) { const [y, m] = key.split('-').map(Number); return y + '년 ' + m + '월'; }
+// 학교 일정은 모두에게, 클래스룸 과제(gc)와 노트는 본인에게만 보인다. 서버 규칙이 막고, 화면에서는 점선과 자물쇠로 구분한다.
+let see = 'all';
+const inView = a => see === 'all' || (see === 'own') === !!a.gc;
+const noun = list => list.some(a => a.gc) ? '일정' : '수행평가', nounIs = list => list.some(a => a.gc) ? '일정이' : '수행평가가';
+document.querySelectorAll('[data-see]').forEach(b => b.onclick = () => { see = b.dataset.see; morph('cal', () => tag($('cal'), 'cal'), render, () => tag($('cal'), 'cal')); });
 function calendar(key, list, clickable) {
   const [y, m] = key.split('-').map(Number), first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), last = new Date(Date.UTC(y, m, 0)).getUTCDate();
   let html = [...'일월화수목금토'].map(d => '<div class="wd">' + d + '</div>').join('') + '<div class="day"></div>'.repeat(first);
   for (let d = 1; d <= last; d++) {
-    const k = key + '-' + String(d).padStart(2, '0'), on = list.filter(a => dateKey(a.due_at) === k), memo = clickable ? notes.filter(n => n.day === k) : [], all = on.length + memo.length;
+    const k = key + '-' + String(d).padStart(2, '0'), day = list.filter(a => dateKey(a.due_at) === k && inView(a)), on = [...day.filter(a => !a.gc), ...day.filter(a => a.gc)], gc = on.filter(a => a.gc).length, memo = clickable && see !== 'school' ? dayNotes(k) : [], all = on.length + memo.length;
     const cls = 'day' + (k === todayKey() ? ' now' : '') + ((first + d) % 7 < 2 ? ' off' : '');
-    const body = '<span class="num">' + d + '</span>' + [...on.map(a => '<span class="mark' + (new Date(a.due_at) < Date.now() ? ' old' : '') + ' ' + color(a.subject_id) + '">' + icon(kind(a.subject_id)) + '<span>' + esc(subj(a.subject_id).name) + '</span></span>'), ...memo.map(n => '<span class="mark memo">' + icon('pen') + '<span>' + esc(noteName(n)) + '</span></span>')].slice(0, 2).join('') + (all > 2 ? '<span class="more">+' + (all - 2) + '</span>' : '');
-    html += clickable ? '<button class="' + cls + '" data-day="' + k + '" aria-label="' + dayText(k) + (on.length ? ', 수행평가 ' + on.length + '개' : '') + (memo.length ? ', 내 노트 ' + memo.length + '개' : '') + '">' + body + '</button>' : '<div class="' + cls + '">' + body + '</div>';
+    const body = '<span class="num">' + d + '</span>' + [...on.map(a => '<span class="mark' + (new Date(a.due_at) < Date.now() ? ' old' : '') + (a.gc ? ' own ' : ' ') + color(a.subject_id) + '">' + icon(a.gc ? 'lock' : kind(a.subject_id)) + '<span>' + esc(subj(a.subject_id).name) + '</span></span>'), ...memo.map(n => '<span class="mark own memo">' + icon('lock') + '<span>' + esc(noteName(n)) + '</span></span>')].slice(0, 2).join('') + (all > 2 ? '<span class="more">+' + (all - 2) + '</span>' : '');
+    html += clickable ? '<button class="' + cls + '" data-day="' + k + '" aria-label="' + dayText(k) + (on.length > gc ? ', 수행평가 ' + (on.length - gc) + '개' : '') + (gc ? ', 나만 보는 과제 ' + gc + '개' : '') + (memo.length ? ', 내 노트 ' + memo.length + '개' : '') + '">' + body + '</button>' : '<div class="' + cls + '">' + body + '</div>';
   }
   return html + '<div class="day"></div>'.repeat((7 - (first + last) % 7) % 7);
 }
@@ -196,18 +245,18 @@ const kind = id => kindOf(subj(id).name), color = id => 's-' + kind(id);
 const icon = n => '<svg class="ico" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 const canEdit = id => me.own.includes(id) || me.helper.includes(id);
 const timeText = iso => new Intl.DateTimeFormat('ko-KR', { timeZone:'Asia/Seoul', hour:'numeric', minute:'2-digit' }).format(new Date(iso));
-const target = a => a.gc ? '구글 클래스룸' : subj(a.subject_id).grade + '학년 ' + (a.class_no ? a.class_no + '반' : '전체');
+const target = a => a.gc ? '클래스룸, 나만 보임' : subj(a.subject_id).grade + '학년 ' + (a.class_no ? a.class_no + '반' : '전체');
 const leftText = iso => dday(iso) === 0 ? '오늘' : dday(iso) + '일 남음';
 function mine() {
   const g = $('my-grade').value, c = $('my-class').value;
-  return items.filter(a => (!g || a.gc || String(subj(a.subject_id).grade) === g) && (!c || !a.class_no || String(a.class_no) === c));
+  return items.filter(a => !(asStudent && a.gc) && (!g || a.gc || String(subj(a.subject_id).grade) === g) && (!c || !a.class_no || String(a.class_no) === c));
 }
 let nextDue = null, slides = [], slide = 0, reqView = 'all';
 // 첫 화면: 가까운 수행평가 다섯 개까지 6초마다 넘긴다. 진행 막대가 다 차면 다음으로 간다.
 function renderHero() {
   if (slide >= slides.length) slide = 0;
   const n = slides[slide], d = n && dday(n.due_at), name = n && subj(n.subject_id).name;
-  $('hero-title').textContent = !n ? '예정된 수행평가가 없습니다' : d === 0 ? '오늘 ' + name + ' 수행평가가 있습니다' : name + ' 수행평가까지 ' + d + '일';
+  $('hero-title').textContent = !n ? '예정된 수행평가가 없습니다' : d === 0 ? '오늘 ' + name + (n.gc ? ' 과제가 있습니다' : ' 수행평가가 있습니다') : name + (n.gc ? ' 과제까지 ' : ' 수행평가까지 ') + d + '일';
   $('hero-sub').textContent = n ? n.title + ', ' + whenText(n.due_at) + ', ' + target(n) : me.admin && !subjects.length ? '선생님 관리에서 선생님을 등록하면 일정을 올릴 수 있습니다.' : '선생님이 일정을 올리면 여기에 표시됩니다.';
   $('hero-go').hidden = !n; if (n) { $('hero-go').href = '#day/' + dateKey(n.due_at); $('hero-go').dataset.go = dateKey(n.due_at); }
   $('hero-art').innerHTML = icon(n ? kind(n.subject_id) : 'cal');
@@ -255,9 +304,11 @@ function render() {
   $('tasks-sub').textContent = isStaff() ? '등록된 수행평가를 확인하고 내 과목의 일정을 고칠 수 있습니다.' : '끝낸 수행평가는 완료에 체크하세요. 내 페이지에서 한눈에 볼 수 있습니다.';
   const soon = coming.filter(a => dday(a.due_at) <= 3);
   $('soon').hidden = soon.length < 2;
-  $('soon').textContent = '3일 안에 수행평가가 ' + soon.length + '개 있습니다: ' + soon.map(a => subj(a.subject_id).name + '(' + leftText(a.due_at) + ')').join(', ');
+  $('soon').textContent = '3일 안에 ' + nounIs(soon) + ' ' + soon.length + '개 있습니다: ' + soon.map(a => subj(a.subject_id).name + '(' + leftText(a.due_at) + ')').join(', ');
   // 달력
   hidePeek();
+  const personal = !asStudent && (items.some(a => a.gc) || notes.some(n => n.day)); if (!personal) see = 'all'; $('cal-own').hidden = !personal;
+  document.querySelectorAll('[data-see]').forEach(b => { b.classList.toggle('active', b.dataset.see === see); b.setAttribute('aria-pressed', b.dataset.see === see); });
   $('month').textContent = monthTitle(month); $('month-now').hidden = month === todayKey().slice(0, 7);
   const focusDay = document.activeElement?.dataset?.day;
   $('cal').innerHTML = calendar(month, list, true);
@@ -294,7 +345,7 @@ function renderHome(coming, fresh) {
   if (!isStaff()) {
     const week = coming.filter(a => dday(a.due_at) <= 7), rest = week.filter(a => statusOf(a) !== 'done').length;
     $('home-title').textContent = '이번 주 준비';
-    $('home-sub').textContent = !week.length ? '7일 안에 예정된 수행평가가 없습니다.' : rest ? '7일 안에 준비할 수행평가가 ' + rest + '개 남았습니다.' : '7일 안의 수행평가를 모두 완료했습니다.';
+    $('home-sub').textContent = !week.length ? '7일 안에 예정된 수행평가가 없습니다.' : rest ? '7일 안에 준비할 ' + nounIs(week) + ' ' + rest + '개 남았습니다.' : '7일 안의 ' + (noun(week) === '일정' ? '일정을' : '수행평가를') + ' 모두 완료했습니다.';
     const news = unreadTalks().length;
     $('home-act').innerHTML = add + (news ? '<a class="btn btn-sm" href="#talk" data-nav>새 연락 ' + news + '개</a>' : '') + ($('my-grade').value && $('my-class').value ? '' : '<a class="btn btn-sm" href="#settings" data-nav>내 학년과 반 고르기</a>');
     $('home-body').innerHTML = week.length ? '<ul class="rows">' + week.map(row).join('') + '</ul>' : '<div class="empty-box">' + (coming.length ? '다음 수행평가는 ' + esc(whenText(coming[0].due_at)) + '입니다.' : '일정이 올라오면 여기에 표시됩니다.') + '</div>';
@@ -327,11 +378,11 @@ function renderManage() {
 const openQ = a => talks.filter(t => t.public && t.assessment_id === a.id).length;
 // big: 날짜 페이지의 큰 카드. 목록 카드는 제목을 누르면 그 날짜 페이지로 간다.
 function card(a, big) {
-  const s = subj(a.subject_id), past = new Date(a.due_at) < Date.now(), left = dday(a.due_at), who = a.gc ? (a.submitted ? '클래스룸에 제출함' : '나에게만 보이는 일정') : esc(s.teacher_name) + ' 선생님' + (a.posted_role === 'helper' ? ' (일정 도우미가 등록)' : '');
-  return '<article class="card task ' + color(a.subject_id) + (big ? ' full' : '') + readyClass(a) + '" data-card="' + a.id + '"><div class="card-top"><span class="sj"><span class="badge">' + icon(kind(a.subject_id)) + '</span>' + esc(s.name) + '</span><span class="left' + (past ? '' : left === 0 ? ' today' : left <= 3 ? ' soon' : '') + '">' + (past ? '종료' : leftText(a.due_at)) + '</span></div>'
+  const s = subj(a.subject_id), past = new Date(a.due_at) < Date.now(), left = dday(a.due_at), who = a.gc ? (a.submitted ? '클래스룸에 제출함' : '아직 제출하지 않음') : esc(s.teacher_name) + ' 선생님' + (a.posted_role === 'helper' ? ' (일정 도우미가 등록)' : '');
+  return '<article class="card task ' + (a.gc ? 'own ' : '') + color(a.subject_id) + (big ? ' full' : '') + readyClass(a) + '" data-card="' + a.id + '"><div class="card-top"><span class="sj"><span class="badge">' + icon(kind(a.subject_id)) + '</span>' + esc(s.name) + '</span><span class="left' + (past ? '' : left === 0 ? ' today' : left <= 3 ? ' soon' : '') + '">' + (past ? '종료' : leftText(a.due_at)) + '</span></div>'
     + (big ? '<h2>' + esc(a.title) + '</h2>' : '<h4><a href="#day/' + dateKey(a.due_at) + '" data-go="' + dateKey(a.due_at) + '">' + esc(a.title) + '</a></h4>')
-    + '<ul class="facts"><li class="when">' + icon('clock') + esc(big ? timeText(a.due_at) : whenText(a.due_at)) + '</li><li>' + icon('group') + esc(target(a)) + '</li><li>' + icon('user') + who + '</li></ul>'
-    + (a.detail ? '<p>' + esc(a.detail) + '</p>' : big ? '<p class="none">선생님이 적은 안내가 아직 없습니다.</p>' : '') + statusCtl(a) + '<div class="ops">'
+    + '<ul class="facts"><li class="when">' + icon('clock') + esc(big ? timeText(a.due_at) : whenText(a.due_at)) + '</li><li>' + icon(a.gc ? 'lock' : 'group') + esc(target(a)) + '</li><li>' + icon(a.gc ? 'check' : 'user') + who + '</li></ul>'
+    + (a.detail ? '<p>' + esc(a.detail) + '</p>' : big ? '<p class="none">' + (a.gc ? '클래스룸에 적힌 설명이 없습니다.' : '선생님이 적은 안내가 아직 없습니다.') + '</p>' : '') + statusCtl(a) + '<div class="ops">'
     + (past ? '' : '<a class="btn btn-sm" target="_blank" rel="noopener" aria-label="구글 캘린더에 추가" href="' + esc(calendarUrl(a)) + '">캘린더에 추가</a>')
     + (a.link ? '<a class="btn btn-sm" target="_blank" rel="noopener noreferrer" href="' + esc(a.link) + '">클래스룸에서 열기</a>' : '')
     + askBtn(a) + (big && openQ(a) ? '<button class="btn btn-sm" data-open-q="' + a.id + '">공개 질문 ' + openQ(a) + '개</button>' : '')
@@ -376,8 +427,8 @@ function renderDay() {
   if (!page) { $('day-cards').innerHTML = ''; return; }
   const list = mine().filter(a => dateKey(a.due_at) === page), left = dday(page + 'T00:00:00+09:00');
   $('day-title').textContent = dayText(page);
-  $('day-sub').textContent = !loaded ? '일정을 불러오는 중…' : (list.length ? '수행평가가 ' + list.length + '개 있습니다' : '수행평가가 없는 날입니다') + (left === 0 ? '\n오늘입니다' : left > 0 ? '\n' + left + '일 남았습니다' : '');
-  $('day-cards').innerHTML = list.map(a => card(a, true)).join('') + notes.filter(n => n.day === page).map(n => '<button class="memo-card" data-open-note="' + n.id + '"><span class="badge">' + icon('pen') + '</span><span><b>' + esc(noteName(n)) + '</b><small>내 노트' + (n.files.length ? ', 파일 ' + n.files.length + '개' : '') + (n.links.length ? ', 링크 ' + n.links.length + '개' : '') + '</small></span></button>').join('');
+  $('day-sub').textContent = !loaded ? '일정을 불러오는 중…' : (list.length ? nounIs(list) + ' ' + list.length + '개 있습니다' : '수행평가가 없는 날입니다') + (left === 0 ? '\n오늘입니다' : left > 0 ? '\n' + left + '일 남았습니다' : '');
+  $('day-cards').innerHTML = list.map(a => card(a, true)).join('') + dayNotes(page).map(n => '<button class="memo-card" data-open-note="' + n.id + '"><span class="badge">' + icon('pen') + '</span><span><b>' + esc(noteName(n)) + '</b><small>내 노트, 나만 보임' + (n.files.length ? ', 파일 ' + n.files.length + '개' : '') + (n.links.length ? ', 링크 ' + n.links.length + '개' : '') + '</small></span></button>').join('');
   $('day-add').hidden = !(me && (me.own.length || me.helper.length) && page >= todayKey());
 }
 // 누른 칸이나 제목이 날짜 페이지의 제목으로 변한다. 날짜 페이지 안에서 옮길 때는 기록을 쌓지 않아 뒤로 가기 한 번이면 달력이다.
@@ -416,9 +467,9 @@ const peek = $('peek');
 if (navigator.userAgentData) root.dataset.lens = 'on';     // 가장자리 굴절은 크롬 계열만 그릴 수 있다
 function hidePeek() { peek.classList.remove('on'); }
 function showPeek(cell) {
-  const k = cell.dataset.day, on = mine().filter(a => dateKey(a.due_at) === k), memo = notes.filter(n => n.day === k), was = peek.classList.contains('on');
+  const k = cell.dataset.day, on = mine().filter(a => dateKey(a.due_at) === k && inView(a)).sort((a, b) => !!a.gc - !!b.gc), memo = see === 'school' ? [] : dayNotes(k), was = peek.classList.contains('on');
   $('peek-body').innerHTML = '<b class="peek-day">' + dayText(k) + '</b>' + (on.slice(0, 3).map(a => { const s = subj(a.subject_id);
-    return '<div class="peek-item"><span class="tag ' + color(a.subject_id) + '">' + icon(kind(a.subject_id)) + esc(s.name) + '</span><b>' + esc(a.title) + '</b><span>' + esc(timeText(a.due_at)) + ', ' + esc(target(a)) + '</span>' + (a.detail ? '<p>' + esc(a.detail) + '</p>' : '') + '</div>'; }).join('') + memo.slice(0, 2).map(n => '<div class="peek-item"><span class="tag memo">' + icon('pen') + '내 노트</span><b>' + esc(noteName(n)) + '</b></div>').join('')
+    return '<div class="peek-item"><span class="tag ' + color(a.subject_id) + '">' + icon(kind(a.subject_id)) + esc(s.name) + '</span><b>' + esc(a.title) + '</b><span>' + esc(timeText(a.due_at)) + ', ' + esc(target(a)) + '</span>' + (a.detail ? '<p>' + esc(a.detail) + '</p>' : '') + '</div>'; }).join('') + memo.slice(0, 2).map(n => '<div class="peek-item"><span class="tag memo">' + icon('lock') + '내 노트, 나만 보임</span><b>' + esc(noteName(n)) + '</b></div>').join('')
     || '<span class="peek-none">수행평가가 없습니다</span>') + (on.length > 3 ? '<span class="peek-none">외 ' + (on.length - 3) + '개</span>' : '');
   peek.classList.toggle('small', !on.length && !memo.length);
   const r = cell.getBoundingClientRect(), w = peek.offsetWidth, h = peek.offsetHeight, up = r.top - h - 6 > 76;
@@ -485,7 +536,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-doin
 function renderBoard() {
   const now = Date.now(), at = a => new Date(a.due_at).getTime(), list = mine().filter(a => at(a) >= now || statusOf(a) === 'done' || at(a) > now - 30*864e5);
   const next = list.filter(a => at(a) >= now), past = list.filter(a => at(a) < now).reverse(), done = list.filter(a => statusOf(a) === 'done').length;
-  $('mine-sum').innerHTML = list.length ? '수행평가 ' + list.length + '개 중 <b>' + done + '개</b>를 완료했습니다' : '아직 등록된 수행평가가 없습니다';
+  $('mine-sum').innerHTML = list.length ? noun(list) + ' ' + list.length + '개 중 <b>' + done + '개</b>를 완료했습니다' : '아직 등록된 수행평가가 없습니다';
   $('mine-bar').max = list.length || 1; $('mine-bar').value = done;
   $('board').innerHTML = [['todo', '진행할 수행평가', '새 수행평가가 올라오면 여기에 표시됩니다.'], ['doing', '진행 중인 수행평가', '준비를 시작한 수행평가에서 진행 중을 누르세요.'], ['done', '완료한 수행평가', '끝낸 수행평가에 완료를 체크하세요.']].map(([k, t, none]) => {
     const on = [...next, ...past].filter(a => statusOf(a) === k);
@@ -540,9 +591,9 @@ async function addFiles(files) {
     if (!small.size) { toast(file.name + ': 빈 파일이거나 폴더라서 넣을 수 없습니다.'); continue; }
     // 이미지와 PDF가 아니면 그냥 '파일'로 저장해서 브라우저가 내용을 실행하지 않게 한다.
     const type = /^(image\/(png|jpeg|webp|gif)|application\/pdf)$/.test(small.type) ? small.type : 'application/octet-stream';
-    const path = uid + '/' + n.id + '/' + crypto.randomUUID(); $('saved').textContent = '파일 올리는 중…';
-    try { await run(sb.storage.from(BUCKET).upload(path, new Blob([small], { type }), { contentType:type })); }
-    catch (e) { $('saved').textContent = ''; toast(/row-level|policy|unauthorized/i.test(e.message || '') ? '파일 저장 공간이 가득 찼습니다. 안 쓰는 파일을 빼 주세요.' : file.name + ': 올리지 못했습니다. 인터넷 연결을 확인하세요.'); continue; }
+    let path; $('saved').textContent = '파일 올리는 중…';
+    try { path = await run(sb.rpc('sp_note_slot', { p_note:n.id })); await run(sb.storage.from(BUCKET).upload(path, new Blob([small], { type }), { contentType:type })); }
+    catch (e) { $('saved').textContent = ''; toast(e.code === 'P0001' ? e.message : file.name + ': 올리지 못했습니다. 인터넷 연결을 확인하세요.'); continue; }
     n.files.push({ path, name:(file.name || '붙여 넣은 이미지').slice(0, 120), size:small.size, img:type.startsWith('image/') }); changed(n); if (cur === n.id) renderAtt();
   }
 }
@@ -605,7 +656,6 @@ $('log-q').oninput = renderLogs;
 
 // ===== 구글 클래스룸 =====
 // 로그인과 따로 허락을 받는다. 학교가 외부 앱을 막아 두어도 로그인과 다른 기능은 그대로 쓸 수 있다.
-const GC_OPEN = false;      // 학교 계정으로 확인이 끝나면 true로 바꿔 모두에게 연다
 const GC_SCOPES = 'https://www.googleapis.com/auth/classroom.courses.readonly https://www.googleapis.com/auth/classroom.coursework.me.readonly';
 const GC_MSG = { setup:'클래스룸 연동 준비가 아직 끝나지 않았습니다.', scope:'클래스룸 권한을 모두 허용해야 합니다. 다시 연결하면서 두 항목에 체크하세요.', expired:'연결이 끊어졌습니다. 다시 연결하세요.', off:'클래스룸 API가 꺼져 있습니다.', google:'클래스룸에서 일정을 가져오지 못했습니다. 잠시 후 다시 시도하세요.' };
 async function classroom(action, more) {
@@ -614,10 +664,12 @@ async function classroom(action, more) {
   return data;
 }
 function renderGc() {
-  $('set-gc').hidden = !(tracks() && (GC_OPEN || full.admin || gcLink)); const on = !!gcLink;
-  $('gc-state').textContent = !on ? '연결하면 클래스룸 과제 중 제출 기한이 있는 것이 내 달력에 자동으로 표시됩니다.' : gcLink.error ? GC_MSG[gcLink.error] || GC_MSG.google : '연결됨. ' + (gcLink.synced_at ? '마지막으로 가져온 시각: ' + whenText(gcLink.synced_at) : '');
+  $('set-gc').hidden = !tracks(); const on = !!gcLink;
+  $('gc-state').textContent = !on ? '연결하면 제출 기한이 있는 클래스룸 과제가 내 달력에 자동으로 표시됩니다. 가져온 과제는 나만 볼 수 있습니다. 구글 심사를 받지 않은 학생 서비스라서 구글이 확인되지 않은 앱이라고 안내할 수 있습니다. 원하지 않으면 연결하지 않아도 됩니다.' : gcLink.error ? GC_MSG[gcLink.error] || GC_MSG.google : '연결됨. ' + (gcLink.synced_at ? '마지막으로 가져온 시각: ' + whenText(gcLink.synced_at) : '');
+  $('set-agree').textContent = full.agreed_at ? dayOnly(full.agreed_at) + '에 동의했습니다. 철회하거나 정보를 지우려면 방침에 적힌 이메일로 요청하세요.' : '';
   $('gc-go').textContent = !on ? '클래스룸 연결' : gcLink.error ? '다시 연결' : '지금 가져오기'; $('gc-off').hidden = !on;
 }
+$('out-others').onclick = e => act(e.currentTarget, async () => { const { error } = await sb.auth.signOut({ scope:'others' }); if (error) throw error; }, '다른 기기에서 모두 로그아웃했습니다');
 $('gc-go').onclick = async e => {
   const b = e.currentTarget;
   if (gcLink && !gcLink.error) return act(b, () => classroom('sync'), '클래스룸 일정을 가져왔습니다');
@@ -629,7 +681,7 @@ $('gc-off').onclick = e => { const b = e.currentTarget; ask('구글 클래스룸
 async function gcStart(session) {
   const asked = sessionStorage.getItem('sp-gc'); sessionStorage.removeItem('sp-gc');
   try {
-    if (asked && session.provider_refresh_token) { go('#settings'); toast('클래스룸 일정을 가져오는 중입니다'); await classroom('connect', { token:session.provider_refresh_token }); await sb.auth.refreshSession(); await load(); toast('클래스룸을 연결했습니다'); }
+    if (asked && session.provider_refresh_token) { go('#settings'); toast('클래스룸 일정을 가져오는 중입니다'); try { await classroom('connect', { token:session.provider_refresh_token }); } finally { await sb.auth.refreshSession(); /* 구글 연결 정보를 브라우저에 남기지 않는다 */ } await load(); toast('클래스룸을 연결했습니다'); }
     else if (gcLink && !gcLink.error && Date.now() - new Date(gcLink.synced_at || 0) > 10*60e3) { await classroom('sync'); await load(); }
   } catch (e) { if (asked) toast(errText(e)); await refresh(); }
 }
@@ -642,11 +694,12 @@ const roleIn = t => asStudent && t.role !== 'asker' ? null : t.role;            
 const myTalk = t => !!roleIn(t) && (t.role !== 'admin' || t.to === 'admin');            // 관리자는 모든 공개 질문에 답할 수 있지만 알림은 자기 앞으로 온 것만 받는다
 const unreadTalks = () => talks.filter(t => t.unread && myTalk(t));
 const lastLine = id => lines.get(id)?.at(-1).n || 0;                                    // 이 대화에서 화면이 받아 둔 마지막 글
-function setTalk(r) { if (r.same) return false; talkTag = r.tag; talks = r.threads; helped = r.helped; return true; }
+function setTalk(r) { if (!r || r.same) return false; talkTag = r.tag; talks = r.threads; helped = r.helped; return true; }
 async function loadTalk() {
   const my = ++talkSeq;
   try {
     const r = await run(sb.rpc('sp_talk_list', { p_tag:talkTag })); if (my !== talkSeq || !me) return;
+    if (!r) return refresh();      // 접속이 끝났다. load()가 로그인 화면으로 보낸다
     if (setTalk(r)) { renderTalk(); if (place === 'home') render(); }
     await loadLines();
   } catch { /* 다음 차례에 다시 확인한다 */ }
