@@ -6,6 +6,8 @@ const SITE = "https://suhaeng-alimi.pages.dev";
 const headers = { "access-control-allow-origin": SITE, "access-control-allow-headers": "authorization, apikey, content-type, x-client-info", "access-control-allow-methods": "POST, OPTIONS", "content-type": "application/json", "vary": "origin" };
 const send = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
 const env = (k: string) => Deno.env.get(k) || "";
+// 구글 로그인 주소에도 나오는 공개 값이다. 비밀 값은 서버의 Secrets에만 둔다.
+const CLIENT_ID = "942259267113-t81635sgqi62n31mmmbqbvlcj6itheqj.apps.googleusercontent.com";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers });
@@ -18,7 +20,7 @@ Deno.serve(async (req) => {
   const mine = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), { global: { headers: { authorization: "Bearer " + jwt } }, auth: { persistSession: false } });
   const { data: me } = await mine.rpc("sp_me"); if (!me?.allowed) return send({ error: "google" }, 403);
 
-  const id = env("SP_GOOGLE_CLIENT_ID"), secret = env("SP_GOOGLE_CLIENT_SECRET"); if (!id || !secret) return send({ error: "setup" }, 503);
+  const id = env("SP_GOOGLE_CLIENT_ID") || CLIENT_ID, secret = env("SP_GOOGLE_CLIENT_SECRET"); if (!secret) return send({ error: "setup" }, 503);
   const { action, token } = await req.json().catch(() => ({}));
   const { data: link } = await admin.from("sp_classroom_link").select("token,synced_at,error").eq("user_id", user.id).maybeSingle();
   const ok = (r: { error: unknown }) => { if (r.error) throw r.error; };

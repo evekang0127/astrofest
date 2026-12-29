@@ -86,14 +86,14 @@ $('logout-btn').onclick = async () => {
 const keepBoxes = document.querySelectorAll('[data-keep]');
 keepBoxes.forEach(c => { c.checked = kept(); c.onchange = () => {
   const from = kept() ? localStorage : sessionStorage; localStorage.setItem('sp-keep', c.checked ? 'on' : 'off'); keepBoxes.forEach(x => x.checked = c.checked);
-  Object.keys(from).filter(k => k.startsWith('sb-')).forEach(k => box.setItem(k, from.getItem(k)));
+  Object.keys(from).filter(k => /^(sb-|sp-pend-)/.test(k)).forEach(k => box.setItem(k, from.getItem(k)));
   if (!c.checked) localStorage.removeItem('sp-who'); else if (full) localStorage.setItem('sp-who', full.email);
 }; });
 const tagGate = () => { tag($('gate-cal'), 'cal'); tag(document.querySelector('.gate h1'), 'hero'); };
 const tagApp = () => { tag($('cal'), 'cal'); tag($('hero-title'), 'hero'); };
 function clearAll() {
-  clearTimeout(saveTimer); me = full = null; asStudent = false; loaded = false; uid = ''; pend = { p:{}, n:{}, s:null }; prog = new Map(); notes = []; cur = null; gcLink = null; logs = { acc:[], all:[] };
-  urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); for (const id of ['n-title', 'n-body', 'n-day', 'n-url', 'log-q']) $(id).value = ''; for (const id of ['board', 'n-list', 'n-att', 'log-table', 'mine-sum', 'set-who', 'profile-sub', 'saved']) $(id).innerHTML = ''; $('editor').hidden = true; $('big-img').removeAttribute('src');
+  clearTimeout(saveTimer); me = full = null; asStudent = false; loaded = false; uid = ''; pend = { p:{}, n:{}, s:null }; prog = new Map(); notes = []; cur = null; gcLink = null; logs = { acc:[], all:[] }; talks = []; helped = []; tcur = null; talkTag = ''; talkSeq++; shown = { id:null, last:0 }; drafts.clear(); lines.clear(); acked.clear(); dropped.clear();
+  urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); for (const id of ['n-title', 'n-body', 'n-day', 'n-url', 'log-q', 'c-text', 'ask-text']) $(id).value = ''; for (const id of ['board', 'n-list', 'n-att', 'log-table', 'mine-sum', 'set-who', 'profile-sub', 'saved', 't-list', 'c-msgs', 'c-title', 'c-sub', 'ask-what', 'talk-n']) $(id).innerHTML = ''; $('editor').hidden = $('chat').hidden = $('talk-n').hidden = true; $('big-img').removeAttribute('src');
   for (const id of ['my-grade', 'my-class']) { localStorage.removeItem('sp-' + id); $(id).value = $(id.replace('my', 'set')).value = ''; }
   $('home-body').innerHTML = ''; $('day-cards').innerHTML = ''; items = subjects = helpers = staff = reqs = []; localStorage.removeItem('sp-last'); $('cards').innerHTML = $('cal').innerHTML = $('subjects').innerHTML = $('staff-list').innerHTML = $('req-list').innerHTML = $('req-text').value = '';
 }
@@ -128,8 +128,8 @@ const isStaff = () => me.admin || me.teacher;
 function preview(on) { asStudent = on; me = seen(); morph('page', () => {}, () => { history.pushState(null, '', '#home'); showPage(); render(); renderManage(); scrollTo({ top:0, behavior:'instant' }); }, () => {}); }
 $('preview-off').onclick = () => preview(false);
 async function pull() {
-  const since = new Date(Date.now() - 180*864e5).toISOString(), blank = notes.filter(n => n.blank); let marks, sets, room, link, saved;
-  [full, subjects, items, helpers, staff, reqs, marks, saved, sets, room, link] = await Promise.all([
+  const since = new Date(Date.now() - 180*864e5).toISOString(), t0 = Date.now(), tk = ++talkSeq; let marks, sets, room, link, saved, talk;
+  [full, subjects, items, helpers, staff, reqs, marks, saved, sets, room, link, talk] = await Promise.all([
     run(sb.rpc('sp_me')),
     run(sb.from('sp_subjects').select('id,name,grade,teacher_name').order('grade').order('name')),
     run(sb.from('sp_assessments').select('id,subject_id,title,detail,class_no,due_at,posted_role').gte('due_at', since).order('due_at')),
@@ -141,8 +141,9 @@ async function pull() {
     run(sb.from('sp_settings').select('grade,class_no,mode')),
     run(sb.from('sp_classroom').select('work_id,course_id,course_name,title,detail,link,due_at,status,submitted').gte('due_at', since)),
     run(sb.from('sp_classroom_link').select('synced_at,error')),
+    run(sb.rpc('sp_talk_list', { p_tag:talkTag })),
   ]);
-  me = seen(); gcLink = link[0] || null; prog = new Map(marks.map(m => [m.assessment_id, m.status]));
+  me = seen(); gcLink = link[0] || null; if (tk === talkSeq) setTalk(talk); const oldProg = prog, oldNotes = notes; prog = new Map(marks.map(m => [m.assessment_id, m.status]));
   // 클래스룸 과제도 수행평가와 같은 모양으로 바꿔 달력과 카드에 함께 보여 준다(본인에게만).
   for (const w of room) {
     const sid = 'gc-' + w.course_id; prog.set('gc-' + w.work_id, w.status);
@@ -150,9 +151,11 @@ async function pull() {
     items.push({ id:'gc-' + w.work_id, subject_id:sid, title:w.title, detail:w.detail, due_at:w.due_at, link:w.link, submitted:w.submitted, gc:true });
   }
   if (room.length) items.sort((a, b) => new Date(a.due_at) - new Date(b.due_at));
-  // 아직 서버에 못 보낸 내용이 있으면 그쪽이 최신이다
+  // 읽는 사이에 저장이 끝났거나 아직 못 보낸 내용은 이 기기의 것이 최신이다. 방금 지운 노트는 되살리지 않는다.
+  const newer = id => acked.get(id) >= t0, mineNote = n => oldNotes.find(x => x.id === n.id && newer(n.id)) || n;
+  for (const [id, s] of oldProg) if (newer(id)) prog.set(id, s);
   for (const [id, s] of Object.entries(pend.p)) prog.set(id, s);
-  notes = [...blank, ...saved]; for (const n of Object.values(pend.n)) { const i = notes.findIndex(x => x.id === n.id); if (i < 0) notes.unshift({ ...n }); else notes[i] = { ...n }; }
+  notes = [...oldNotes.filter(n => n.blank || (newer(n.id) && !saved.some(x => x.id === n.id))), ...saved.filter(n => !dropped.has(n.id)).map(mineNote)]; for (const n of Object.values(pend.n)) { const i = notes.findIndex(x => x.id === n.id); if (i < 0) notes.unshift({ ...n }); else notes[i] = { ...n }; }
   const set = pend.s || sets[0]; if (set) { showSet('grade', set.grade); showSet('class', set.class_no); localStorage.setItem('sp-mode', set.mode); applyMode(); modes.forEach(m => m.value = set.mode); }
 }
 async function load() { await pull(); loaded = true; render(); renderManage(); if (place === 'notes' && !$('editor').contains(document.activeElement)) renderEditor(); }
@@ -163,7 +166,7 @@ const dateKey = iso => kst(iso).slice(0, 10);
 const todayKey = () => dateKey(new Date().toISOString());
 const dayText = key => new Intl.DateTimeFormat('ko-KR', { timeZone:'UTC', month:'long', day:'numeric', weekday:'long' }).format(new Date(key + 'T00:00:00Z'));
 let month = todayKey().slice(0, 7), place = 'home', page = null, loaded = false;     // 보고 있는 달, 지금 페이지, 열어 둔 날짜
-const PAGES = ['home', 'schedule', 'tasks', 'requests', 'manage', 'staff', 'logins', 'profile', 'notes', 'settings'], ys = {};     // 메뉴 페이지와 페이지마다 보던 높이
+const PAGES = ['home', 'schedule', 'tasks', 'requests', 'talk', 'manage', 'staff', 'logins', 'profile', 'notes', 'settings'], ys = {};     // 메뉴 페이지와 페이지마다 보던 높이
 const PANES = { profile:'내 페이지', notes:'노트', settings:'설정' }, sect = () => place in PANES ? 'profile' : place;     // 내 프로필 안의 세 페이지
 function moveMonth(n) { const [y, m] = month.split('-').map(Number); month = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); root.dataset.dir = n > 0 ? 'next' : 'prev'; morph('cal', () => tag($('cal'), 'cal'), render, () => tag($('cal'), 'cal')); }
 function monthTitle(key) { const [y, m] = key.split('-').map(Number); return y + '년 ' + m + '월'; }
@@ -276,7 +279,7 @@ function render() {
   $('who').textContent = asStudent ? '미리 보기' : me.admin ? '관리자' : me.teacher ? '선생님' : me.helper.length ? '일정 도우미' : '학생';
   $('preview').hidden = !asStudent;
   $('set-who').textContent = $('profile-sub').textContent = full.email + ', ' + (full.admin ? '관리자' : full.teacher ? '선생님' : full.helper.length ? '일정 도우미' : '학생');
-  renderHome(coming, fresh); renderBoard(); renderNotes(); renderGc();
+  renderHome(coming, fresh); renderBoard(); renderNotes(); renderGc(); renderTalk();
   if (!allowed(place)) showPage();
 }
 // ===== 역할별 첫 화면 =====
@@ -292,15 +295,17 @@ function renderHome(coming, fresh) {
     const week = coming.filter(a => dday(a.due_at) <= 7), rest = week.filter(a => statusOf(a) !== 'done').length;
     $('home-title').textContent = '이번 주 준비';
     $('home-sub').textContent = !week.length ? '7일 안에 예정된 수행평가가 없습니다.' : rest ? '7일 안에 준비할 수행평가가 ' + rest + '개 남았습니다.' : '7일 안의 수행평가를 모두 완료했습니다.';
-    $('home-act').innerHTML = add + ($('my-grade').value && $('my-class').value ? '' : '<a class="btn btn-sm" href="#settings" data-nav>내 학년과 반 고르기</a>');
+    const news = unreadTalks().length;
+    $('home-act').innerHTML = add + (news ? '<a class="btn btn-sm" href="#talk" data-nav>새 연락 ' + news + '개</a>' : '') + ($('my-grade').value && $('my-class').value ? '' : '<a class="btn btn-sm" href="#settings" data-nav>내 학년과 반 고르기</a>');
     $('home-body').innerHTML = week.length ? '<ul class="rows">' + week.map(row).join('') + '</ul>' : '<div class="empty-box">' + (coming.length ? '다음 수행평가는 ' + esc(whenText(coming[0].due_at)) + '입니다.' : '일정이 올라오면 여기에 표시됩니다.') + '</div>';
     return;
   }
-  const own = coming.filter(a => canEdit(a.subject_id)).slice(0, 5), wait = reqs.filter(q => q.status === 'new').slice(0, 3);
+  const got = unreadTalks(), own = coming.filter(a => canEdit(a.subject_id)).slice(0, 5), wait = reqs.filter(q => q.status === 'new').slice(0, 3);
   $('home-title').textContent = me.admin ? '관리자 할 일' : '선생님 할 일';
-  $('home-sub').textContent = me.admin && !staff.some(s => s.is_teacher) ? '먼저 선생님을 등록하세요. 등록한 선생님만 일정을 올릴 수 있습니다.' : me.teacher && !me.own.length ? '먼저 과목을 추가하세요. 그다음 일정을 올릴 수 있습니다.' : fresh ? '아직 확인하지 않은 민원이 ' + fresh + '건 있습니다.' : '지금 확인할 민원이 없습니다.';
+  $('home-sub').textContent = me.admin && !staff.some(s => s.is_teacher) ? '먼저 선생님을 등록하세요. 등록한 선생님만 일정을 올릴 수 있습니다.' : me.teacher && !me.own.length ? '먼저 과목을 추가하세요. 그다음 일정을 올릴 수 있습니다.' : fresh || got.length ? [fresh && '확인할 민원 ' + fresh + '건', got.length && '답할 연락 ' + got.length + '건'].filter(Boolean).join(', ') + '이 있습니다.' : '확인할 민원과 연락이 없습니다.';
   $('home-act').innerHTML = add + (me.admin ? '<a class="btn btn-sm" href="#staff" data-nav>선생님 등록</a>' : '') + (me.teacher ? '<a class="btn btn-sm" href="#manage" data-nav>과목과 도우미 관리</a>' : '') + '<button class="btn btn-sm" data-preview>학생 화면 미리 보기</button>';
-  $('home-body').innerHTML = '<div class="tiles">' + (me.admin ? tile('staff', staff.filter(s => s.is_teacher).length, '등록된 선생님') : tile('manage', me.own.length, '내 과목')) + tile('tasks', coming.length, '예정된 수행평가') + tile('requests', fresh, '확인할 민원') + '</div>'
+  $('home-body').innerHTML = '<div class="tiles">' + (me.admin ? tile('staff', staff.filter(s => s.is_teacher).length, '등록된 선생님') : tile('manage', me.own.length, '내 과목')) + tile('tasks', coming.length, '예정된 수행평가') + tile('requests', fresh, '확인할 민원') + tile('talk', got.length, '읽지 않은 연락') + '</div>'
+    + (got.length ? '<h3>답할 연락</h3><ul class="rows">' + got.slice(0, 3).map(t => '<li class="row"><span class="row-t"><b>' + esc(t.last.body) + '</b><small>' + esc(t.label) + ', ' + esc(t.who) + '</small></span><button class="btn btn-sm" data-reply="' + t.id + '">답장</button></li>').join('') + '</ul>' : '')
     + (wait.length ? '<h3>확인할 민원</h3><ul class="rows">' + wait.map(q => '<li class="row"><span class="row-t"><b>' + esc(q.message) + '</b><small>익명, ' + dayOnly(q.created_on) + '</small></span><button class="btn btn-sm" data-do="req-set" data-st="seen" data-id="' + q.id + '">요청 확인으로 변경</button></li>').join('') + '</ul>' : '')
     + (me.teacher ? '<h3>내 과목 일정</h3>' + (own.length ? '<ul class="rows">' + own.map(row).join('') + '</ul>' : '<div class="empty-box">예정된 일정이 없습니다.</div>') : '');
 }
@@ -311,14 +316,15 @@ function countUp() {
     const step = t => { const k = Math.min(1, (t - t0) / 700); b.textContent = Math.round(end * (1 - (1 - k) ** 3)); if (k < 1 && b.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step); });
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-add],[data-preview]'); if (!t) return;
-  if ('add' in t.dataset) openEdit(); else preview(true);
+  const t = e.target.closest('[data-add],[data-preview],[data-reply]'); if (!t) return;
+  if ('add' in t.dataset) openEdit(); else if (t.dataset.reply) { tview = 'mine'; tcur = t.dataset.reply; go('#talk', t); } else preview(true);
 });
 // 관리 화면은 입력 중인 글이 지워지지 않도록 자료가 바뀔 때만 다시 그린다.
 function renderManage() {
   $('subjects').innerHTML = subjects.filter(s => me.own.includes(s.id)).map(subjectBox).join('') || '<div class="empty-box">아직 추가한 과목이 없습니다.</div>';
   $('staff-list').innerHTML = !me.admin ? '' : staff.map(s => '<div class="person"><span><b>' + esc(s.name) + '</b> ' + esc(s.email) + '</span>' + (s.is_admin ? '<span class="who">관리자</span>' : '<button class="btn btn-sm btn-danger" data-do="staff-del" data-id="' + esc(s.email) + '">삭제</button>') + '</div>').join('');
 }
+const openQ = a => talks.filter(t => t.public && t.assessment_id === a.id).length;
 // big: 날짜 페이지의 큰 카드. 목록 카드는 제목을 누르면 그 날짜 페이지로 간다.
 function card(a, big) {
   const s = subj(a.subject_id), past = new Date(a.due_at) < Date.now(), left = dday(a.due_at), who = a.gc ? (a.submitted ? '클래스룸에 제출함' : '나에게만 보이는 일정') : esc(s.teacher_name) + ' 선생님' + (a.posted_role === 'helper' ? ' (일정 도우미가 등록)' : '');
@@ -326,8 +332,9 @@ function card(a, big) {
     + (big ? '<h2>' + esc(a.title) + '</h2>' : '<h4><a href="#day/' + dateKey(a.due_at) + '" data-go="' + dateKey(a.due_at) + '">' + esc(a.title) + '</a></h4>')
     + '<ul class="facts"><li class="when">' + icon('clock') + esc(big ? timeText(a.due_at) : whenText(a.due_at)) + '</li><li>' + icon('group') + esc(target(a)) + '</li><li>' + icon('user') + who + '</li></ul>'
     + (a.detail ? '<p>' + esc(a.detail) + '</p>' : big ? '<p class="none">선생님이 적은 안내가 아직 없습니다.</p>' : '') + statusCtl(a) + '<div class="ops">'
-    + (past ? '' : '<a class="btn btn-sm" target="_blank" rel="noopener" href="' + esc(calendarUrl(a)) + '">구글 캘린더에 추가</a>')
+    + (past ? '' : '<a class="btn btn-sm" target="_blank" rel="noopener" aria-label="구글 캘린더에 추가" href="' + esc(calendarUrl(a)) + '">캘린더에 추가</a>')
     + (a.link ? '<a class="btn btn-sm" target="_blank" rel="noopener noreferrer" href="' + esc(a.link) + '">클래스룸에서 열기</a>' : '')
+    + askBtn(a) + (big && openQ(a) ? '<button class="btn btn-sm" data-open-q="' + a.id + '">공개 질문 ' + openQ(a) + '개</button>' : '')
     + (canEdit(a.subject_id) ? '<button class="btn btn-sm" data-do="edit" data-id="' + a.id + '">수정</button>' : '')
     + (me.own.includes(a.subject_id) ? '<button class="btn btn-sm btn-danger" data-do="del" data-id="' + a.id + '">삭제</button>' : '') + '</div></article>';
 }
@@ -361,7 +368,7 @@ function showPage() {
   document.querySelectorAll('header nav a,#nav-profile,.tabs a').forEach(a => a.hash === '#' + place || (a.id === 'nav-profile' && place in PANES) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (page && page.slice(0, 7) !== month) { month = page.slice(0, 7); if (loaded) render(); }
   if (stale && loaded) { stale = false; render(); }
-  if (place === 'notes') renderEditor(); if (place === 'logins') loadLogs();
+  if (place === 'notes') renderEditor(); if (place === 'logins') loadLogs(); if (place === 'talk') { if (loaded) renderTalk(); loadTalk(); }
   if (place === 'home' && loaded) countUp();
   renderDay(); atTop();
 }
@@ -433,17 +440,18 @@ $('gate-month').textContent = monthTitle(month); $('gate-cal').innerHTML = calen
 // ===== 자동 저장 =====
 // 바꾼 내용은 먼저 이 기기에 적어 두고 서버로 보낸다. 인터넷이 끊겨도 다음에 이어서 저장한다.
 let uid = '', pend = { p:{}, n:{}, s:null }, saving = null, saveTimer, stale = false;
+const acked = new Map(), dropped = new Set();        // 서버가 저장했다고 답한 시각, 이번에 지운 노트
 let prog = new Map(), notes = [], cur = null, gcLink = null, logs = { acc:[], all:[] }, logView = 'acc';
 const dirty = () => Object.keys(pend.p).length || Object.keys(pend.n).length || pend.s;
-function keepPend() { if (!uid) return; if (dirty()) localStorage.setItem('sp-pend-' + uid, JSON.stringify(pend)); else localStorage.removeItem('sp-pend-' + uid); }
-function readPend() { try { pend = { p:{}, n:{}, s:null, ...JSON.parse(localStorage.getItem('sp-pend-' + uid)) }; } catch { pend = { p:{}, n:{}, s:null }; } }
+function keepPend() { if (!uid) return; if (dirty()) box.setItem('sp-pend-' + uid, JSON.stringify(pend)); else box.removeItem('sp-pend-' + uid); }
+function readPend() { try { pend = { p:{}, n:{}, s:null, ...JSON.parse(box.getItem('sp-pend-' + uid)) }; } catch { pend = { p:{}, n:{}, s:null }; } }
 function later(ms) { keepPend(); $('saved').textContent = '저장 중…'; clearTimeout(saveTimer); saveTimer = setTimeout(flush, ms); }
 async function flush() {
   clearTimeout(saveTimer); while (saving) await saving;
   if (!uid || !dirty()) return;
   const now = pend, jobs = [
-    ...Object.entries(now.p).map(([id, v]) => [() => now.p[id] === v && delete now.p[id], id.startsWith('gc-') ? sb.from('sp_classroom').update({ status:v }).eq('work_id', id.slice(3)) : sb.from('sp_progress').upsert({ assessment_id:id, status:v }, { onConflict:'user_id,assessment_id' })]),
-    ...Object.entries(now.n).map(([id, v]) => [() => now.n[id] === v && delete now.n[id], sb.from('sp_notes').upsert(v, { onConflict:'id' })]),
+    ...Object.entries(now.p).map(([id, v]) => [() => { acked.set(id, Date.now()); if (now.p[id] === v) delete now.p[id]; }, id.startsWith('gc-') ? sb.from('sp_classroom').update({ status:v }).eq('work_id', id.slice(3)) : sb.from('sp_progress').upsert({ assessment_id:id, status:v }, { onConflict:'user_id,assessment_id' })]),
+    ...Object.entries(now.n).map(([id, v]) => [() => { acked.set(id, Date.now()); if (now.n[id] === v) delete now.n[id]; }, sb.from('sp_notes').upsert(v, { onConflict:'id' })]),
   ];
   if (now.s) { const v = now.s; jobs.push([() => { if (now.s === v) now.s = null; }, sb.from('sp_settings').upsert(v, { onConflict:'user_id' })]); }
   let left = false, bad = '';
@@ -565,7 +573,7 @@ $('n-att').onclick = async e => {
   if (d) { const f = n.files[d.dataset.fileDel]; ask('"' + f.name + '" 파일을 노트에서 뺄까요? 되돌릴 수 없습니다.', '파일 빼기', async () => { try { await run(sb.storage.from(BUCKET).remove([f.path])); n.files = n.files.filter(x => x !== f); changed(n); renderAtt(); } catch { toast('파일을 빼지 못했습니다. 다시 시도하세요.'); } }); }
   if (v) { const f = n.files[v.dataset.viewFile]; if (!f.img) return saveAs(f); try { $('big-img').src = await fileUrl(f); $('big-img').alt = f.name; $('big-save').onclick = () => saveAs(f); open('modal-img'); } catch { toast('이미지를 불러오지 못했습니다.'); } }
 };
-$('n-del').onclick = () => { const n = note(), out = () => { notes = notes.filter(x => x !== n); delete pend.n[n.id]; keepPend(); cur = null; stale = true; renderNotes(); renderEditor(); $('n-new').focus(); };
+$('n-del').onclick = () => { const n = note(), out = () => { notes = notes.filter(x => x !== n); dropped.add(n.id); delete pend.n[n.id]; keepPend(); cur = null; stale = true; renderNotes(); renderEditor(); $('n-new').focus(); };
   if (n.blank) return out();
   ask('"' + noteName(n) + '" 노트를 삭제할까요? 넣은 파일도 함께 삭제되고 되돌릴 수 없습니다.', '노트 삭제', async () => { delete pend.n[n.id]; while (saving) await saving;
     try { if (n.files.length) await run(sb.storage.from(BUCKET).remove(n.files.map(f => f.path))); await run(sb.from('sp_notes').delete().eq('id', n.id)); out(); toast('노트를 삭제했습니다'); } catch { toast('노트를 삭제하지 못했습니다. 다시 시도하세요.'); } }); };
@@ -626,6 +634,98 @@ async function gcStart(session) {
   } catch (e) { if (asked) toast(errText(e)); await refresh(); }
 }
 
+// ===== 연락 =====
+// 누가 무엇을 볼 수 있는지는 서버 함수(sp_talk_*)가 정한다. 화면은 받은 것만 그린다.
+let talks = [], helped = [], tcur = null, tview = 'mine', talkTag = '', talkSeq = 0, asking = null, shown = { id:null, last:0 };
+const drafts = new Map(), lines = new Map(), TO = { teacher:'담당 선생님', helper:'일정 도우미', admin:'관리자' };
+const roleIn = t => asStudent && t.role !== 'asker' ? null : t.role;                    // 학생 화면 미리 보기에서는 답하는 쪽 대화를 숨긴다
+const myTalk = t => !!roleIn(t) && (t.role !== 'admin' || t.to === 'admin');            // 관리자는 모든 공개 질문에 답할 수 있지만 알림은 자기 앞으로 온 것만 받는다
+const unreadTalks = () => talks.filter(t => t.unread && myTalk(t));
+const lastLine = id => lines.get(id)?.at(-1).n || 0;                                    // 이 대화에서 화면이 받아 둔 마지막 글
+function setTalk(r) { if (r.same) return false; talkTag = r.tag; talks = r.threads; helped = r.helped; return true; }
+async function loadTalk() {
+  const my = ++talkSeq;
+  try {
+    const r = await run(sb.rpc('sp_talk_list', { p_tag:talkTag })); if (my !== talkSeq || !me) return;
+    if (setTalk(r)) { renderTalk(); if (place === 'home') render(); }
+    await loadLines();
+  } catch { /* 다음 차례에 다시 확인한다 */ }
+}
+// 글은 열어 둔 대화의 것만 읽는다
+async function loadLines() {
+  const id = tcur, t = talks.find(x => x.id === id); if (!t || lastLine(id) >= t.last.n) return;
+  const r = await run(sb.rpc('sp_talk_open', { p_thread:id })); if (!me || !r || r.at(-1).n < lastLine(id)) return;
+  lines.set(id, r); if (tcur === id) renderTalk();
+}
+let talkTick = 0;       // 연락 페이지에서는 5초마다, 다른 페이지에서는 1분마다 새 글을 확인한다
+setInterval(() => { talkTick++; if (me && !document.hidden && !$('app').hidden && (place === 'talk' || talkTick % 12 === 0)) loadTalk(); }, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && me && place === 'talk') loadTalk(); });
+
+const msgTime = m => m.at ? whenText(m.at) : dayOnly(m.day);
+// 답하는 사람이 적은 주소만 누를 수 있게 한다. 익명 질문의 주소는 글자로만 보인다.
+const msgBody = m => m.role === 'asker' ? esc(m.body) : m.body.split(/(https?:\/\/[^\s<>"'ㄱ-힣]*[^\s<>"'ㄱ-힣.,!?)])/).map((x, i) => i % 2 ? '<a href="' + esc(x) + '" target="_blank" rel="noopener noreferrer">' + esc(x) + '</a>' : esc(x)).join('');
+const msgItem = (m, isNew) => '<li class="msg' + (m.me ? ' me' : '') + (isNew ? ' in' : '') + '"><span class="msg-by">' + esc(m.me ? '나' : m.name) + '</span><p>' + msgBody(m) + '</p><time>' + esc(msgTime(m)) + '</time></li>';
+function renderTalk() {
+  if (!me) return;
+  const n = unreadTalks().length, list = talks.filter(tview === 'open' ? t => t.public : myTalk), staffSide = isStaff();
+  $('talk-n').textContent = n || ''; $('talk-n').hidden = !n; $('nav-talk').setAttribute('aria-label', n ? '연락, 읽지 않은 대화 ' + n + '개' : '연락');
+  $('talk-sub').textContent = staffSide ? '받은 문의에 답하고, 공개 질문에 답을 남깁니다.' : me.helper.length ? '받은 문의에 답하고, 담당 선생님과 관리자에게 직접 물어봅니다.' : '수행평가에 대해 담당 선생님, 일정 도우미, 관리자에게 직접 물어봅니다.';
+  $('t-admin').hidden = full.admin && !asStudent;
+  document.querySelectorAll('[data-talk]').forEach(b => { const on = b.dataset.talk === tview; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
+  const keep = document.activeElement?.dataset?.thread;
+  $('t-list').innerHTML = list.map(t => { const m = t.last, isNew = t.unread && myTalk(t);
+    return '<li><button data-thread="' + t.id + '"' + (t.id === tcur ? ' aria-current="true"' : '') + '><b>' + esc(t.label) + '</b><small>' + (isNew ? '<span class="new">새 글</span>' : '') + esc((m.me ? '나' : m.name) + ': ' + m.body.replace(/\s+/g, ' ')) + '</small></button></li>'; }).join('');
+  if (keep) $('t-list').querySelector('[data-thread="' + keep + '"]')?.focus({ preventScroll:true });
+  const t = talks.find(x => x.id === tcur && (x.public || roleIn(x)));
+  $('chat').hidden = !t; $('t-none').hidden = !!t;
+  $('t-none').textContent = list.length ? '대화를 고르면 여기에 표시됩니다.' : tview === 'open' ? '아직 공개 질문이 없습니다.' : staffSide ? '받은 문의가 없습니다.' : '아직 대화가 없습니다. 수행평가 카드에서 문의하기를 누르면 시작됩니다.';
+  if (!t) { shown = { id:null, last:0 }; return; }
+  const r = roleIn(t), all = lines.get(t.id) || [], last = lastLine(t.id), same = shown.id === t.id, box = $('c-msgs'), first = !same || !shown.last, end = first || box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  $('c-title').textContent = t.label;
+  $('c-sub').textContent = t.public ? '공개 질문, ' + (r === 'asker' ? '내가 씀' : '익명') + ', 받는 사람: ' + TO[t.to] : r === 'asker' ? '비공개, 받는 사람: ' + TO[t.to] + (t.to === 'helper' ? ' (담당 선생님도 봅니다)' : '') : '비공개, ' + t.who + '님의 문의' + (r === 'teacher' && t.to === 'helper' ? ' (받는 사람: 일정 도우미)' : '');
+  // 새 글만 덧붙인다. 전체를 다시 그리면 화면 읽기 프로그램이 처음부터 다시 읽는다.
+  if (first) box.innerHTML = all.map(m => msgItem(m)).join(''); else if (last > shown.last) box.insertAdjacentHTML('beforeend', all.filter(m => m.n > shown.last).map(m => msgItem(m, true)).join(''));
+  if (end) box.scrollTop = box.scrollHeight;
+  $('c-form').hidden = !r; $('c-no').hidden = !!r; $('c-del').hidden = !((r === 'asker' && !t.answered) || (t.public && (r === 'teacher' || r === 'admin')));
+  if (!same) { $('c-text').value = drafts.get(t.id) || ''; growMsg(); }
+  shown = { id:t.id, last };
+  if (t.unread && r && last >= t.last.n && place === 'talk' && !document.hidden) { t.unread = false; run(sb.rpc('sp_talk_read', { p_thread:t.id, p_n:last })).then(renderTalk, () => {}); }
+}
+function growMsg() { const x = $('c-text'); x.style.height = 'auto'; x.style.height = Math.min(160, x.scrollHeight + 2) + 'px'; }
+function pickTalk(id) { tcur = id; renderTalk(); loadLines().catch(x => toast(errText(x))); if (innerWidth <= 980) $('chat').scrollIntoView({ block:'start' }); }
+$('t-list').onclick = e => { const b = e.target.closest('[data-thread]'); if (b) morph('list', () => tag(b.querySelector('b'), 'pick'), () => pickTalk(b.dataset.thread), () => tag($('c-title'), 'pick')); };
+document.querySelectorAll('[data-talk]').forEach(b => b.onclick = () => { tview = b.dataset.talk; const t = talks.find(x => x.id === tcur); if (t && !(tview === 'open' ? t.public : myTalk(t))) tcur = null; renderTalk(); });
+$('c-text').oninput = e => { drafts.set(tcur, e.target.value); growMsg(); };
+$('c-text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover:hover)').matches) { e.preventDefault(); $('c-form').requestSubmit(); } };
+$('c-form').onsubmit = async e => {
+  e.preventDefault(); const id = tcur, body = $('c-text').value.trim(), b = $('c-send'); if (!body || b.disabled) return; b.disabled = true;
+  try { await run(sb.rpc('sp_talk_say', { p_thread:id, p_body:body })); if (drafts.get(id)?.trim() === body) drafts.delete(id); if (tcur === id && $('c-text').value.trim() === body) { $('c-text').value = ''; growMsg(); } await loadTalk(); $('c-msgs').scrollTop = $('c-msgs').scrollHeight; }
+  catch (x) { toast(errText(x)); } finally { b.disabled = false; $('c-text').focus({ preventScroll:true }); }
+};
+$('c-del').onclick = () => { const id = tcur; ask('이 문의를 삭제할까요? 되돌릴 수 없습니다.', '문의 삭제', async () => { try { await run(sb.rpc('sp_talk_delete', { p_thread:id })); lines.delete(id); if (tcur === id) tcur = null; await loadTalk(); toast('문의를 삭제했습니다'); } catch (x) { toast(errText(x)); } }); };
+
+// 문의하기 창
+const askBtn = a => a.gc || me.own.includes(a.subject_id) ? '' : '<button class="btn btn-sm" data-ask="' + a.id + '">문의하기</button>';
+const askWho = () => { const to = $('ask-to').value; $('ask-who').textContent = (to === 'teacher' ? '나와 담당 선생님만' : to === 'helper' ? '나, 일정 도우미, 담당 선생님만' : '나와 관리자만') + ' 봅니다. 내 학교 아이디가 표시됩니다.'; };
+$('ask-to').onchange = askWho;
+document.addEventListener('click', e => {
+  const q = e.target.closest('[data-open-q]'); if (q) { const t = talks.find(x => x.public && x.assessment_id === q.dataset.openQ); tview = 'open'; tcur = t?.id || null; return go('#talk', q); }
+  const b = e.target.closest('[data-ask]'); if (!b) return;
+  const a = asking = items.find(x => x.id === b.dataset.ask) || null, s = a && subj(a.subject_id), to = [];
+  if (a) { to.push(['teacher', '담당 선생님 (' + s.teacher_name + ')']); if (helped.includes(a.subject_id) && !me.helper.includes(a.subject_id)) to.push(['helper', '일정 도우미']); }
+  if (!full.admin || asStudent) to.push(['admin', '관리자']);
+  $('ask-what').textContent = a ? s.name + ', ' + a.title : '사이트 이용에 대한 문의'; $('ask-to').innerHTML = to.map(([k, t]) => '<option value="' + k + '">' + esc(t) + '</option>').join('');
+  $('ask-open').hidden = !a; $('ask-form').querySelector('[value=""]').checked = true; $('ask-text').value = ''; $('ask-err').hidden = true; askWho(); open('modal-ask');
+});
+$('ask-form').onsubmit = async e => {
+  e.preventDefault(); const b = $('ask-send'), body = $('ask-text').value.trim(), fail = m => { $('ask-err').textContent = m; $('ask-err').hidden = false; };
+  if (b.disabled) return; if (!body) return fail('내용을 입력하세요.'); b.disabled = true;
+  try {
+    const id = await run(sb.rpc('sp_talk_start', { p_assessment:asking?.id || null, p_to:$('ask-to').value, p_public:!!asking && $('ask-form').querySelector(':checked[name=ask-open]').value === '1', p_body:body }));
+    closeNow(); tview = 'mine'; tcur = id; await loadTalk(); if (place === 'talk') renderTalk(); else go('#talk'); toast('문의를 보냈습니다');
+  } catch (x) { fail(errText(x)); } finally { b.disabled = false; }
+};
+
 // ===== 일정 등록·수정 =====
 function openEdit(a) {
   editing = a || null; $('edit-title').textContent = a ? '일정 수정' : '일정 등록'; $('edit-err').hidden = true;
@@ -653,7 +753,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-do]'); if (!b) return; const id = b.dataset.id, a = items.find(x => x.id === id);
   if (b.dataset.do === 'edit') openEdit(a);
   if (b.dataset.do === 'del') ask('"' + a.title + '" 일정을 삭제할까요?', '일정 삭제', () => act(b, () => change(sb.from('sp_assessments').delete().eq('id', id)), '일정을 삭제했습니다'));
-  if (b.dataset.do === 'subject-del') { const n = items.filter(x => x.subject_id === id).length; ask(subj(id).name + ' 과목을 삭제할까요? 등록된 일정 ' + n + '개와 도우미 지정도 함께 삭제됩니다.', '과목 삭제', () => act(b, () => change(sb.from('sp_subjects').delete().eq('id', id)), '과목을 삭제했습니다')); }
+  if (b.dataset.do === 'subject-del') { const n = items.filter(x => x.subject_id === id).length; ask(subj(id).name + ' 과목을 삭제할까요? 등록된 일정 ' + n + '개와 도우미 지정, 이 과목으로 주고받은 문의도 함께 삭제됩니다.', '과목 삭제', () => act(b, () => change(sb.from('sp_subjects').delete().eq('id', id)), '과목을 삭제했습니다')); }
   if (b.dataset.do === 'helper-del') act(b, () => change(sb.from('sp_helpers').delete().eq('id', id)), '도우미를 해제했습니다');
   if (b.dataset.do === 'req-set') act(b, () => change(sb.from('sp_requests').update({ status: b.dataset.st }).eq('id', id)), '진행 상황을 바꿨습니다');
   if (b.dataset.do === 'req-del') ask('이 민원을 삭제할까요?', '글 삭제', () => act(b, () => change(sb.from('sp_requests').delete().eq('id', id)), '민원을 삭제했습니다'));
