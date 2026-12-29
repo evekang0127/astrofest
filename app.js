@@ -680,7 +680,7 @@ function renderTalk() {
   $('chat').hidden = !t; $('t-none').hidden = !!t;
   $('t-none').textContent = list.length ? '대화를 고르면 여기에 표시됩니다.' : tview === 'open' ? '아직 공개 질문이 없습니다.' : staffSide ? '받은 문의가 없습니다.' : '아직 대화가 없습니다. 수행평가 카드에서 문의하기를 누르면 시작됩니다.';
   if (!t) { shown = { id:null, last:0 }; return; }
-  const r = roleIn(t), all = lines.get(t.id) || [], last = lastLine(t.id), same = shown.id === t.id, box = $('c-msgs'), first = !same || !shown.last, end = first || box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  const r = roleIn(t), all = lines.get(t.id) || [], last = lastLine(t.id), same = shown.id === t.id, box = $('c-msgs'), first = !same || !shown.last, end = first || atEnd;
   $('c-title').textContent = t.label;
   $('c-sub').textContent = t.public ? '공개 질문, ' + (r === 'asker' ? '내가 씀' : '익명') + ', 받는 사람: ' + TO[t.to] : r === 'asker' ? '비공개, 받는 사람: ' + TO[t.to] + (t.to === 'helper' ? ' (담당 선생님도 봅니다)' : '') : '비공개, ' + t.who + '님의 문의' + (r === 'teacher' && t.to === 'helper' ? ' (받는 사람: 일정 도우미)' : '');
   // 새 글만 덧붙인다. 전체를 다시 그리면 화면 읽기 프로그램이 처음부터 다시 읽는다.
@@ -691,6 +691,10 @@ function renderTalk() {
   shown = { id:t.id, last };
   if (t.unread && r && last >= t.last.n && place === 'talk' && !document.hidden) { t.unread = false; run(sb.rpc('sp_talk_read', { p_thread:t.id, p_n:last })).then(renderTalk, () => {}); }
 }
+// 맨 아래를 보고 있었으면 새 글이 오거나 창 크기가 바뀌어도 맨 아래에 머문다. 위를 읽는 중이면 그대로 둔다.
+let atEnd = true;
+$('c-msgs').onscroll = e => { const x = e.target; atEnd = x.scrollHeight - x.scrollTop - x.clientHeight < 60; };
+new ResizeObserver(() => { if (atEnd) $('c-msgs').scrollTop = $('c-msgs').scrollHeight; }).observe($('c-msgs'));
 function growMsg() { const x = $('c-text'); x.style.height = 'auto'; x.style.height = Math.min(160, x.scrollHeight + 2) + 'px'; }
 function pickTalk(id) { tcur = id; renderTalk(); loadLines().catch(x => toast(errText(x))); if (innerWidth <= 980) $('chat').scrollIntoView({ block:'start' }); }
 $('t-list').onclick = e => { const b = e.target.closest('[data-thread]'); if (b) morph('list', () => tag(b.querySelector('b'), 'pick'), () => pickTalk(b.dataset.thread), () => tag($('c-title'), 'pick')); };
@@ -722,7 +726,7 @@ $('ask-form').onsubmit = async e => {
   if (b.disabled) return; if (!body) return fail('내용을 입력하세요.'); b.disabled = true;
   try {
     const id = await run(sb.rpc('sp_talk_start', { p_assessment:asking?.id || null, p_to:$('ask-to').value, p_public:!!asking && $('ask-form').querySelector(':checked[name=ask-open]').value === '1', p_body:body }));
-    closeNow(); tview = 'mine'; tcur = id; await loadTalk(); if (place === 'talk') renderTalk(); else go('#talk'); toast('문의를 보냈습니다');
+    closeNow(); tview = 'mine'; tcur = id; await loadTalk(); if (place === 'talk') renderTalk(); else go('#talk');
   } catch (x) { fail(errText(x)); } finally { b.disabled = false; }
 };
 
