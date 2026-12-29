@@ -9,5 +9,7 @@ if (window.top !== window.self) document.documentElement.style.display = 'none';
     return m;
   };
   if (localStorage.getItem('sp-motion') === 'off') document.documentElement.dataset.motion = 'off';
+  // 로그인 정보가 남아 있으면 로그인 화면을 건너뛰고 '자동으로 로그인하는 중'을 보여 준다
+  if (/access_token=/.test(location.hash) || Object.keys(localStorage).concat(Object.keys(sessionStorage)).some(function (k) { return /^sb-.+-auth-token$/.test(k); })) document.documentElement.dataset.auto = '';
   applyMode(); dark.addEventListener('change', applyMode);
 })();

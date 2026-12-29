@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://kqwpvdyitmvtthgfywvs.supabase.co; base-uri 'none'; form-action 'none'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src https://kqwpvdyitmvtthgfywvs.supabase.co; base-uri 'none'; form-action 'none'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>개인정보처리방침 | DSA 대신 알라미</title>
@@ -10,6 +10,8 @@
 <link rel="icon" type="image/png" sizes="64x64" href="icons/emblem-64.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/emblem-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/pretendard-gov-1.3.9-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/pretendard-gov-1.3.9-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="site.webmanifest">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
@@ -17,8 +19,8 @@
 <meta property="og:description" content="우리 학교 수행평가 일정을 달력으로 확인하는 사이트">
 <meta property="og:url" content="https://suhaeng-alimi.pages.dev/">
 <meta property="og:image" content="https://suhaeng-alimi.pages.dev/icons/emblem-256.png">
-<script src="theme.js?v=993121b0e5"></script>
-<link rel="stylesheet" href="style.css?v=b1b78ba914">
+<script src="theme.js?v=933eb7a2c4"></script>
+<link rel="stylesheet" href="style.css?v=884ae56048">
 </head>
 <body>
 <header><div class="wrap"><a class="brand" href="./"><img src="icons/emblem-192.png" width="38" height="38" alt=""><span class="name"><b>DSA</b><small>DaeShin Alamie</small></span></a></div></header>
@@ -33,17 +35,24 @@
 <li><b>선생님:</b> 관리자가 등록한 이름과 이메일, 만든 과목</li>
 <li><b>일정 도우미:</b> 선생님이 입력한 이메일과 맡은 과목</li>
 <li><b>일정을 올린 사람:</b> 올린 일정과 작성자 이메일</li>
-<li><b>민원:</b> 쓴 글, 진행 상황, 쓴 시각, 쓴 사람의 이메일. 글과 진행 상황은 로그인한 사람 모두가 볼 수 있습니다. 이메일은 하루 개수 제한과 악용 대응을 위해 서버에만 저장하고, 선생님과 관리자를 포함해 누구의 화면에도 표시하지 않습니다. 선생님과 관리자는 진행 상황을 바꾸거나 글을 삭제할 수 있습니다.</li>
+<li><b>민원:</b> 쓴 글, 진행 상황, 쓴 날짜와 시각, 쓴 사람의 이메일. 화면에는 날짜만 나옵니다. 글과 진행 상황은 로그인한 사람 모두가 볼 수 있습니다. 이메일은 하루 개수 제한과 악용 대응을 위해 서버에만 저장하고, 선생님과 관리자를 포함해 누구의 화면에도 표시하지 않습니다. 선생님과 관리자는 진행 상황을 바꾸거나 글을 삭제할 수 있습니다.</li>
 <li><b>변경 기록:</b> 선생님 명단, 과목, 도우미, 일정을 누가 언제 바꿨는지, 민원의 진행 상황을 바꾸거나 삭제한 사람과 바뀐 내용. 사고가 났을 때 확인하고 되돌리는 데 쓰며, 180일이 지난 기록은 새 변경이 생길 때 지웁니다.</li>
+<li><b>로그인 기록:</b> 학교 계정 이메일, 접속 시각, 구분(학생, 선생님 등), 로그인·자동 로그인·로그아웃 여부, 기기와 브라우저 종류(예: 윈도우, 크롬). 비밀번호와 IP 주소는 이 기록에 남기지 않습니다. 90일이 지난 기록은 새 접속이 있을 때 지웁니다.</li>
+<li><b>진행 상황과 설정:</b> 수행평가마다 표시한 진행 중·완료 여부, 고른 학년과 반, 화면 색</li>
+<li><b>노트:</b> 직접 쓴 제목과 내용, 날짜, 링크, 넣은 파일과 이미지. 비공개 저장소에 보관합니다.</li>
+<li><b>구글 클래스룸(직접 연결한 경우만):</b> 수업 이름, 과제의 제목·설명·기한·주소, 제출 여부, 그리고 과제를 계속 가져오는 데 필요한 연결 정보. 연결 정보는 암호화해서 저장합니다. 연결을 끊으면 모두 바로 지웁니다.</li>
 <li><b>접속 기록:</b> 아래 외부 서비스가 보안과 운영을 위해 IP 주소와 브라우저 정보를 기록할 수 있습니다.</li>
 </ul>
 
 <h2>어디에 쓰나요</h2>
-<p>학교 계정인지 확인하고, 선생님·일정 도우미·관리자의 권한을 구분하는 데만 씁니다. 광고에 쓰거나 다른 사람에게 팔지 않습니다. 구글 메일, 드라이브, 캘린더의 내용은 읽지 않습니다.</p>
+<p>학교 계정인지 확인하고, 선생님·일정 도우미·관리자의 권한을 구분하는 데만 씁니다. 광고에 쓰거나 다른 사람에게 팔지 않습니다. 로그인 기록은 계정이 도용되었는지 확인하고 사이트를 안전하게 운영하는 데 씁니다. 구글 메일, 드라이브, 캘린더의 내용은 읽지 않습니다. 클래스룸에서는 연결한 본인의 수업과 과제만 읽고, 고치거나 제출하지 않습니다. 구글에서 받은 정보는 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API 서비스 사용자 데이터 정책</a>(제한적 사용 요건 포함)을 따라 이 기능에만 쓰고, 다른 곳에 넘기거나 인공지능 학습에 쓰지 않습니다.</p>
 
 <h2>누가 볼 수 있나요</h2>
 <ul>
 <li>로그인한 이용자는 수행평가 일정, 과목, 담당 선생님 이름을 볼 수 있습니다. 다른 사람의 이메일은 보이지 않습니다.</li>
+<li><b>로그인 기록</b>은 선생님과 사이트 관리자가 볼 수 있습니다.</li>
+<li><b>노트, 진행 상황, 설정, 클래스룸 과제</b>는 본인만 볼 수 있습니다. 선생님과 사이트 관리자의 화면에도 나오지 않습니다.</li>
+<li>민원은 쓴 시각 대신 날짜만 표시해, 로그인 기록과 맞춰 보아도 누가 썼는지 알기 어렵게 했습니다. 다만 그날 접속한 사람이 아주 적으면 짐작할 수도 있습니다.</li>
 <li>일정 도우미의 이메일은 그 과목 선생님에게만 보입니다.</li>
 <li>선생님 명단의 이메일은 사이트 관리자에게만 보입니다.</li>
 <li>운영자는 서비스 관리를 위해 데이터베이스에 저장된 정보를 볼 수 있습니다.</li>
@@ -52,16 +61,16 @@
 <h2>어떤 외부 서비스를 이용하나요</h2>
 <ul>
 <li><b>Supabase:</b> 로그인 처리와 데이터베이스. 데이터베이스는 서울 지역 서버에 있습니다. 운영자가 만든 다른 앱도 같은 Supabase 프로젝트를 쓰지만, 수행평가 자료는 허용된 학교 계정과 등록된 선생님만 볼 수 있도록 따로 막아 두었습니다. 로그인하면 그 앱의 이용자 표에도 이메일 앞부분으로 된 이름이 자동으로 만들어지지만 다른 이용자에게 공개되지 않습니다.</li>
-<li><b>Google:</b> 학교 계정 로그인</li>
+<li><b>Google:</b> 학교 계정 로그인, 연결한 경우 클래스룸 과제 읽기</li>
 <li><b>Cloudflare Pages, GitHub Pages:</b> 사이트 화면과 프로그램 파일 전송. 접속할 때 IP 주소 같은 기본 접속 정보가 전달됩니다.</li>
 </ul>
 <p>이 회사들은 해외 회사이며, 접속 기록이 해외에서 처리될 수 있습니다.</p>
 
 <h2>브라우저에는 무엇이 저장되나요</h2>
-<p>로그인 상태, 고른 학년과 반, 화면 색 설정, 준비 완료로 표시한 수행평가, 마지막 사용 시각이 이용자의 브라우저에 저장됩니다. 로그아웃하면 로그인 상태가 지워지고, 나머지는 브라우저의 사이트 데이터 삭제로 지울 수 있습니다.</p>
+<p>로그인 상태, 고른 학년과 반, 화면 색 설정, 마지막 사용 시각, 로그인 유지 여부와 다시 로그인할 때 쓸 학교 계정 이메일, 아직 서버에 저장하지 못한 노트와 진행 상황이 이용자의 브라우저에 저장됩니다. 로그아웃하면 로그인 상태와 계정 이메일이 지워지고, 나머지는 브라우저의 사이트 데이터 삭제로 지울 수 있습니다.</p>
 
 <h2>언제 지우나요</h2>
-<p>이용자가 삭제를 요청하거나 서비스를 끝내면 저장된 정보를 지웁니다. 선생님이 도우미를 해제하면 그 도우미 등록 정보는 바로 지워집니다.</p>
+<p>이용자가 삭제를 요청하거나 서비스를 끝내면 저장된 정보를 지웁니다. 선생님이 도우미를 해제하면 그 도우미 등록 정보는 바로 지워집니다. 노트를 삭제하면 넣은 파일도 함께 지워집니다.</p>
 
 <h2>내 정보를 확인하거나 지우고 싶을 때</h2>
 <p>아래 이메일로 학교 계정 주소와 함께 요청하세요. 저장된 정보의 확인, 수정, 삭제를 요청할 수 있습니다. 본인 확인을 위해 학교 계정으로 보내 달라고 부탁할 수 있습니다. 구글 계정과의 연결은 <a href="https://myaccount.google.com/connections">구글 계정 설정</a>에서 직접 끊을 수도 있습니다.</p>
