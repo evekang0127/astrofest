@@ -8,5 +8,6 @@ if (window.top !== window.self) document.documentElement.style.display = 'none';
     document.documentElement.dataset.theme = m === 'system' ? (dark.matches ? 'dark' : 'light') : m;
     return m;
   };
+  if (localStorage.getItem('sp-motion') === 'off') document.documentElement.dataset.motion = 'off';
   applyMode(); dark.addEventListener('change', applyMode);
 })();

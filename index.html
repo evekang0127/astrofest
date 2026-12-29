@@ -8,10 +8,12 @@
 <title>수행평가 알리미</title>
 <meta name="description" content="우리 학교 수행평가 일정을 달력으로 확인하는 사이트">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23a9cfef'/%3E%3Cpath d='M8 17l5 5 11-12' fill='none' stroke='%231c3957' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<script src="theme.js?v=27aeec5a5a"></script>
-<link rel="stylesheet" href="style.css?v=1d41b50f16">
+<script src="theme.js?v=993121b0e5"></script>
+<link rel="stylesheet" href="style.css?v=a571e93633">
 </head>
 <body>
+<!-- 배경: 천천히 떠다니는 달력 칸 -->
+<div class="sky" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <!-- 1. 로그인 전 화면 -->
 <main class="gate" id="gate">
   <div class="wrap gate-top"><span class="brand">수행평가 알리미</span><label class="mode"><span>화면</span><select data-mode aria-label="화면 색"><option value="light">라이트</option><option value="dark">다크</option><option value="system">기기 설정</option></select></label></div>
@@ -26,7 +28,7 @@
       <div><dt>일정 도우미</dt><dd>선생님이 맡긴 과목의 일정을 올립니다.</dd></div>
       <div><dt>선생님</dt><dd>과목과 일정을 정하고 도우미를 지정합니다.</dd></div>
     </dl>
-    <p class="legal">학생이 만든 서비스입니다. <a href="privacy.html">개인정보처리방침</a><br>글꼴: 대한민국정부상징체, 문화체육관광부, 공공누리 제4유형</p>
+    <p class="legal">학생이 만든 서비스입니다. <a href="privacy.html">개인정보처리방침</a> <button type="button" class="link" data-motion></button><br>글꼴: 대한민국정부상징체, 문화체육관광부, 공공누리 제4유형</p>
   </div>
 </main>
 
@@ -103,7 +105,7 @@
   </div>
 </section>
 
-<footer><div class="wrap">학생이 만든 서비스입니다. 정확한 일정은 담당 선생님의 안내를 확인하세요. <a href="privacy.html">개인정보처리방침</a><br>글꼴: 대한민국정부상징체, 문화체육관광부, 공공누리 제4유형</div></footer>
+<footer><div class="wrap">학생이 만든 서비스입니다. 정확한 일정은 담당 선생님의 안내를 확인하세요. <a href="privacy.html">개인정보처리방침</a> <button type="button" class="link" data-motion></button><br>글꼴: 대한민국정부상징체, 문화체육관광부, 공공누리 제4유형</div></footer>
 </div>
 
 <!-- 일정 등록·수정 창 -->
@@ -132,6 +134,6 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="vendor/supabase-2.121.0.js" defer></script>
-<script type="module" src="app.js?v=1ff7c9c48a"></script>
+<script type="module" src="app.js?v=583b945ee3"></script>
 </body>
 </html>

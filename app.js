@@ -34,9 +34,28 @@ async function act(btn, job, done) {
   if (btn.disabled) return; btn.disabled = true;
   try { await job(); await load(); if (done) toast(done); } catch (e) { toast(errText(e)); } finally { btn.disabled = false; }
 }
+// ===== 화면 전환: 누른 것이 도착한 곳의 제목이나 창으로 변한다 =====
+const root = document.documentElement, still = matchMedia('(prefers-reduced-motion: reduce)');
+let named = [], running = null;
+const tag = (el, name) => { if (el) { el.style.viewTransitionName = name; named.push(el); } };
+const untag = () => { named.forEach(el => el.style.viewTransitionName = ''); named = []; };
+const tagCards = () => [...document.querySelectorAll('#cards .card')].slice(0, 24).forEach(c => tag(c, 'card-' + c.dataset.card));
+// before: 누르기 전 요소에 이름 붙이기, update: 화면 바꾸기, after: 바뀐 요소에 같은 이름 붙이기
+function morph(kind, before, update, after) {
+  if (!document.startViewTransition || still.matches || root.dataset.motion === 'off') return update();
+  untag(); root.dataset.vt = kind; before();
+  const t = running = document.startViewTransition(() => { untag(); update(); after(); });
+  t.ready.catch(() => {});
+  t.finished.catch(() => {}).then(() => { if (running === t) { untag(); delete root.dataset.vt; } });
+}
+const inView = el => { const r = el.getBoundingClientRect(); return r.top >= 80 && r.bottom <= innerHeight; };
 let lastFocus;
-function open(id) { lastFocus = document.activeElement; $(id).classList.add('active'); $(id).querySelector('select,input,.a button').focus(); }
-function closeAll() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active')); lastFocus?.focus(); }
+function open(id) {
+  const from = lastFocus = document.activeElement, box = $(id).querySelector('.modal');
+  morph('pop', () => from !== document.body && tag(from, 'pop'), () => { $(id).classList.add('active'); $(id).querySelector('select,input,.a button').focus(); }, () => tag(box, 'pop'));
+}
+function closeNow() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active')); lastFocus?.focus({ preventScroll:true }); }
+function closeAll() { morph('pop', () => tag(document.querySelector('.modal-overlay.active .modal'), 'pop'), closeNow, () => lastFocus?.isConnected && lastFocus !== document.body && tag(lastFocus, 'pop')); }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeAll);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.modal-overlay.active')) closeAll(); });
 function ask(text, yes, job) { $('confirm-text').textContent = text; $('confirm-yes').textContent = yes; $('confirm-yes').onclick = () => { closeAll(); job(); }; open('modal-confirm'); }
@@ -48,14 +67,16 @@ $('login-btn').onclick = async () => {
   const { error } = await sb.auth.signInWithOAuth({ provider:'google', options:{ redirectTo: location.origin + location.pathname, queryParams:{ prompt:'select_account' } } });
   if (error) showGate('로그인 창을 열지 못했습니다. 잠시 후 다시 시도하세요.');
 };
-$('logout-btn').onclick = async () => { await sb.auth.signOut(); clearAll(); showGate(); };
+$('logout-btn').onclick = async () => { await sb.auth.signOut(); morph('page', tagApp, () => { clearAll(); showGate(); }, tagGate); };
+const tagGate = () => { tag($('gate-cal'), 'cal'); tag(document.querySelector('.gate h1'), 'hero'); };
+const tagApp = () => { tag($('cal'), 'cal'); tag($('hero-title'), 'hero'); };
 function clearAll() { me = null; items = subjects = helpers = staff = []; localStorage.removeItem('sp-last'); $('cards').innerHTML = $('cal').innerHTML = $('subjects').innerHTML = $('staff-list').innerHTML = ''; }
 
 // 학교 공용 PC 대비: 선생님·도우미·관리자는 30분 동안 쓰지 않으면 자동 로그아웃한다.
 const IDLE = 30 * 60e3;
 function touch() { localStorage.setItem('sp-last', Date.now()); }
 const idle = () => (me.admin || me.teacher || me.helper.length) && Date.now() - Number(localStorage.getItem('sp-last') || Date.now()) > IDLE;
-async function idleOut() { if (!me || !idle()) return false; closeAll(); clearAll(); await sb.auth.signOut({ scope:'local' }); showGate('30분 동안 사용하지 않아 로그아웃했습니다.'); return true; }
+async function idleOut() { if (!me || !idle()) return false; closeNow(); clearAll(); await sb.auth.signOut({ scope:'local' }); showGate('30분 동안 사용하지 않아 로그아웃했습니다.'); return true; }
 for (const e of ['pointerdown','keydown']) addEventListener(e, async () => { if (me && !await idleOut()) touch(); }, true);
 setInterval(idleOut, 15000);
 
@@ -67,7 +88,8 @@ async function start() {
   if (!me.allowed) { await sb.auth.signOut(); return showGate('학교 계정이 아닙니다. 학교에서 받은 구글 계정으로 로그인하세요.'); }
   if (await idleOut()) return;
   touch();
-  $('gate').hidden = true; $('app').hidden = false;
+  $('cal').innerHTML = calendar(month, [], true);
+  morph('page', tagGate, () => { $('gate').hidden = true; $('app').hidden = false; }, tagApp);
   $('who').textContent = me.admin ? '관리자' : me.teacher ? '선생님' : me.helper.length ? '일정 도우미' : '학생';
   await refresh();
 }
@@ -88,7 +110,7 @@ const dateKey = iso => kst(iso).slice(0, 10);
 const todayKey = () => dateKey(new Date().toISOString());
 const dayText = key => new Intl.DateTimeFormat('ko-KR', { timeZone:'UTC', month:'long', day:'numeric', weekday:'long' }).format(new Date(key + 'T00:00:00Z'));
 let month = todayKey().slice(0, 7), picked = null;     // 보고 있는 달, 고른 날짜
-function moveMonth(n) { const [y, m] = month.split('-').map(Number); month = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); render(); }
+function moveMonth(n) { const [y, m] = month.split('-').map(Number); month = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); root.dataset.dir = n > 0 ? 'next' : 'prev'; morph('cal', () => tag($('cal'), 'cal'), render, () => tag($('cal'), 'cal')); }
 function monthTitle(key) { const [y, m] = key.split('-').map(Number); return y + '년 ' + m + '월'; }
 function calendar(key, list, clickable) {
   const [y, m] = key.split('-').map(Number), first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), last = new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -150,7 +172,7 @@ function renderManage() {
 }
 function card(a) {
   const s = subj(a.subject_id), past = new Date(a.due_at) < Date.now(), left = dday(a.due_at);
-  return '<article class="card"><div class="card-top"><span class="tag ' + color(a.subject_id) + '">' + esc(s.name) + '</span><span class="left' + (!past && left <= 3 ? ' soon' : '') + '">' + (past ? '종료' : leftText(a.due_at)) + '</span></div><h4>' + esc(a.title) + '</h4>'
+  return '<article class="card" data-card="' + a.id + '"><div class="card-top"><span class="tag ' + color(a.subject_id) + '">' + esc(s.name) + '</span><span class="left' + (!past && left <= 3 ? ' soon' : '') + '">' + (past ? '종료' : leftText(a.due_at)) + '</span></div><h4>' + esc(a.title) + '</h4>'
     + '<div class="when">' + esc(whenText(a.due_at)) + '<br>' + esc(target(a)) + '</div>' + (a.detail ? '<p>' + esc(a.detail) + '</p>' : '')
     + '<div class="by">' + esc(s.teacher_name) + ' 선생님' + (a.posted_role === 'helper' ? ' (일정 도우미가 등록)' : '') + '</div><div class="ops">'
     + (past ? '' : '<a class="btn btn-sm" target="_blank" rel="noopener" href="' + esc(calendarUrl(a)) + '">구글 캘린더에 추가</a>')
@@ -172,9 +194,21 @@ let drawnDay = todayKey();
 setInterval(() => { if (me && !$('app').hidden && ((nextDue && nextDue <= Date.now()) || drawnDay !== todayKey())) { drawnDay = todayKey(); render(); } }, 5000);
 $('month-prev').onclick = () => moveMonth(-1);
 $('month-next').onclick = () => moveMonth(1);
-$('month-now').onclick = () => { month = todayKey().slice(0, 7); picked = null; render(); };
-$('day-clear').onclick = () => { picked = null; render(); };
-$('cal').onclick = e => { const k = e.target.closest('[data-day]')?.dataset.day; if (k) { picked = picked === k ? null : k; render(); } };
+$('month-now').onclick = () => { const to = todayKey().slice(0, 7), back = to < month; picked = null; month = to; root.dataset.dir = back ? 'prev' : 'next'; morph('cal', () => tag($('cal'), 'cal'), render, () => tag($('cal'), 'cal')); };
+$('day-clear').onclick = () => { picked = null; morph('list', tagCards, render, tagCards); };
+$('cal').onclick = e => { const k = e.target.closest('[data-day]')?.dataset.day; if (!k) return;
+  picked = picked === k ? null : k;
+  if (!picked) return morph('list', tagCards, render, tagCards);
+  // 누른 날짜 칸이 목록 제목으로 변하고, 목록이 안 보이면 그쪽으로 옮겨 간다.
+  morph('go', () => { tag($('cal').querySelector('[data-day="' + k + '"]'), 'pick'); tagCards(); },
+    () => { render(); if (!inView($('list-title'))) $('list-title').scrollIntoView({ block:'start', behavior:'instant' }); },
+    () => { tag($('list-title'), 'pick'); tagCards(); });
+};
+// 위쪽 메뉴: 누른 메뉴 글자가 도착한 곳의 제목으로 변한다.
+document.querySelectorAll('header nav a').forEach(a => a.onclick = e => {
+  e.preventDefault(); const to = $(a.hash.slice(1)), title = to.querySelector('h1,h2');
+  morph('go', () => tag(a, 'pick'), () => { history.replaceState(null, '', a.hash); if (a.hash === '#schedule') scrollTo({ top:0, behavior:'instant' }); else to.scrollIntoView({ behavior:'instant' }); title.tabIndex = -1; title.focus({ preventScroll:true }); }, () => tag(title, 'pick'));
+});
 $('gate-month').textContent = monthTitle(month); $('gate-cal').innerHTML = calendar(month, [], false);
 
 // ===== 일정 등록·수정 =====
@@ -215,14 +249,20 @@ document.addEventListener('submit', e => {
   if (f.id === 'subject-form') { e.preventDefault(); act(btn, async () => { await run(sb.from('sp_subjects').insert({ name: $('subject-name').value.trim(), grade: Number($('subject-grade').value) })); f.reset(); }, '과목을 추가했습니다'); }
   if (f.id === 'staff-form') { e.preventDefault(); act(btn, async () => { await run(sb.from('sp_staff').insert({ email: $('staff-email').value.trim().toLowerCase(), name: $('staff-name').value.trim() })); f.reset(); }, '선생님을 등록했습니다'); }
 });
-document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { view = b.dataset.view; render(); });
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { view = b.dataset.view; morph('list', tagCards, render, tagCards); });
 $('search').oninput = () => me && render();
 
 // ===== 학년·반, 화면 색 기억 =====
 const classes = Array.from({ length: CLASS_COUNT }, (_, i) => '<option value="' + (i+1) + '">' + (i+1) + '반</option>').join('');
 $('my-class').innerHTML = '<option value="">전체 반</option>' + classes; $('f-class').innerHTML = '<option value="">학년 전체</option>' + classes;
-for (const id of ['my-grade','my-class']) { $(id).value = localStorage.getItem('sp-' + id) || ''; $(id).onchange = () => { localStorage.setItem('sp-' + id, $(id).value); render(); }; }
+for (const id of ['my-grade','my-class']) { $(id).value = localStorage.getItem('sp-' + id) || ''; $(id).onchange = () => { localStorage.setItem('sp-' + id, $(id).value); morph('list', tagCards, render, tagCards); }; }
 const modes = document.querySelectorAll('[data-mode]');
 modes.forEach(m => { m.value = applyMode(); m.onchange = () => { localStorage.setItem('sp-mode', m.value); applyMode(); modes.forEach(x => x.value = m.value); }; });
+
+// 움직임 끄기: 배경, 버튼 효과, 화면 전환을 모두 멈춘다.
+const motionBtns = document.querySelectorAll('[data-motion]:not(html)');
+const showMotion = () => motionBtns.forEach(b => b.textContent = root.dataset.motion === 'off' ? '움직임 켜기' : '움직임 끄기');
+motionBtns.forEach(b => b.onclick = () => { const off = root.dataset.motion !== 'off'; if (off) root.dataset.motion = 'off'; else delete root.dataset.motion; localStorage.setItem('sp-motion', off ? 'off' : 'on'); showMotion(); });
+showMotion();
 
 start();
