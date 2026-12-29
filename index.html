@@ -2,36 +2,31 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://kqwpvdyitmvtthgfywvs.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://kqwpvdyitmvtthgfywvs.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>수행평가 알리미</title>
 <meta name="description" content="우리 학교 수행평가 일정을 달력으로 확인하는 사이트">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f5a47'/%3E%3Cpath d='M8 17l5 5 11-12' fill='none' stroke='%23ffe066' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-<script src="theme.js?v=f4c259ecd3"></script>
-<link rel="stylesheet" href="style.css?v=2374bfe561">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23a9cfef'/%3E%3Cpath d='M8 17l5 5 11-12' fill='none' stroke='%231c3957' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script src="theme.js?v=27aeec5a5a"></script>
+<link rel="stylesheet" href="style.css?v=1d41b50f16">
 </head>
 <body>
 <!-- 1. 로그인 전 화면 -->
 <main class="gate" id="gate">
-  <div class="wrap gate-top"><span class="brand">수행평가 알리미</span><label class="mode"><span>화면</span><select data-mode aria-label="화면 색"><option value="system">기기 설정</option><option value="light">라이트</option><option value="dark">다크</option></select></label></div>
+  <div class="wrap gate-top"><span class="brand">수행평가 알리미</span><label class="mode"><span>화면</span><select data-mode aria-label="화면 색"><option value="light">라이트</option><option value="dark">다크</option><option value="system">기기 설정</option></select></label></div>
   <div class="wrap gate-main">
-    <div>
-      <h1>수행평가, 이제 놓치지 마세요</h1>
-      <p>과목마다 흩어진 수행평가 일정을 달력 하나로 모았습니다. 학교 구글 계정으로 로그인하면 볼 수 있습니다.</p>
-      <div class="notice" id="gate-msg" role="alert" hidden></div>
-      <button class="btn btn-primary" id="login-btn" disabled>불러오는 중…</button>
-      <dl>
-        <dt>학생</dt><dd>우리 학년과 반의 일정을 확인합니다.</dd>
-        <dt>일정 도우미</dt><dd>선생님이 맡긴 과목의 일정을 올립니다.</dd>
-        <dt>선생님</dt><dd>과목과 일정을 정하고 도우미를 지정합니다.</dd>
-      </dl>
-      <p class="legal"><a href="privacy.html">개인정보처리방침</a></p>
-    </div>
-    <div aria-hidden="true"><div class="cal-head"><h2 id="gate-month"></h2></div><div class="cal" id="gate-cal"></div></div>
+    <h1>수행평가, 이제 놓치지 마세요</h1>
+    <p>과목마다 흩어진 수행평가 일정을 달력 하나로 모았습니다. 학교 구글 계정으로 로그인하면 볼 수 있습니다.</p>
+    <div class="notice" id="gate-msg" role="alert" hidden></div>
+    <button class="btn btn-primary" id="login-btn" disabled>불러오는 중…</button>
+    <div class="gate-cal" aria-hidden="true"><div class="cal-head"><h2 id="gate-month"></h2></div><div class="cal" id="gate-cal"></div></div>
+    <dl class="roles">
+      <div><dt>학생</dt><dd>우리 학년과 반의 일정을 확인합니다.</dd></div>
+      <div><dt>일정 도우미</dt><dd>선생님이 맡긴 과목의 일정을 올립니다.</dd></div>
+      <div><dt>선생님</dt><dd>과목과 일정을 정하고 도우미를 지정합니다.</dd></div>
+    </dl>
+    <p class="legal">학생이 만든 서비스입니다. <a href="privacy.html">개인정보처리방침</a><br>글꼴: 대한민국정부상징체, 문화체육관광부, 공공누리 제4유형</p>
   </div>
 </main>
 
@@ -45,7 +40,7 @@
       <a href="#manage" id="nav-manage" hidden>내 과목</a>
       <a href="#staff" id="nav-staff" hidden>선생님 관리</a>
     </nav>
-    <div class="tools"><span class="who" id="who"></span><label class="mode"><span>화면</span><select data-mode aria-label="화면 색"><option value="system">기기 설정</option><option value="light">라이트</option><option value="dark">다크</option></select></label><button class="btn btn-sm" id="logout-btn">로그아웃</button></div>
+    <div class="tools"><span class="who" id="who"></span><label class="mode"><span>화면</span><select data-mode aria-label="화면 색"><option value="light">라이트</option><option value="dark">다크</option><option value="system">기기 설정</option></select></label><button class="btn btn-sm" id="logout-btn">로그아웃</button></div>
   </div>
 </header>
 
@@ -62,14 +57,14 @@
     <div class="board">
       <section aria-label="달력">
         <div class="cal-head">
-          <h2 id="month" aria-live="polite"></h2>
-          <button class="btn btn-sm" id="month-now">오늘</button>
           <button class="btn btn-sm" id="month-prev" aria-label="이전 달">이전</button>
+          <h2 id="month" aria-live="polite"></h2>
           <button class="btn btn-sm" id="month-next" aria-label="다음 달">다음</button>
         </div>
         <div class="cal" id="cal"></div>
+        <div class="cal-foot"><button class="btn btn-sm" id="month-now">이번 달로</button></div>
       </section>
-      <section aria-label="수행평가 목록">
+      <section class="list" aria-label="수행평가 목록">
         <div class="list-head"><h2 id="list-title">수행평가</h2><button class="btn btn-primary btn-sm" id="add-btn" hidden>일정 등록</button><button class="btn btn-sm" id="day-clear" hidden>전체 보기</button></div>
         <div class="filters">
           <button class="fbtn active" data-view="next">예정</button>
@@ -108,7 +103,7 @@
   </div>
 </section>
 
-<footer><div class="wrap">학생이 만든 서비스입니다. 정확한 일정은 담당 선생님의 안내를 확인하세요. <a href="privacy.html">개인정보처리방침</a></div></footer>
+<footer><div class="wrap">학생이 만든 서비스입니다. 정확한 일정은 담당 선생님의 안내를 확인하세요. <a href="privacy.html">개인정보처리방침</a><br>글꼴: 대한민국정부상징체, 문화체육관광부, 공공누리 제4유형</div></footer>
 </div>
 
 <!-- 일정 등록·수정 창 -->
@@ -137,6 +132,6 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="vendor/supabase-2.121.0.js" defer></script>
-<script type="module" src="app.js?v=1d88474847"></script>
+<script type="module" src="app.js?v=1ff7c9c48a"></script>
 </body>
 </html>

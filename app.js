@@ -107,7 +107,6 @@ const subj = id => subjects.find(s => s.id === id) || {};
 const color = id => 'c' + Math.max(0, subjects.findIndex(s => s.id === id)) % 6;
 const canEdit = id => me.own.includes(id) || me.helper.includes(id);
 const target = a => subj(a.subject_id).grade + '학년 ' + (a.class_no ? a.class_no + '반' : '전체');
-const timeText = iso => new Intl.DateTimeFormat('ko-KR', { timeZone:'Asia/Seoul', hour:'numeric', minute:'2-digit' }).format(new Date(iso));
 const leftText = iso => dday(iso) === 0 ? '오늘' : dday(iso) + '일 남음';
 function mine() {
   const g = $('my-grade').value, c = $('my-class').value;
@@ -125,7 +124,7 @@ function render() {
   $('soon').hidden = soon.length < 2;
   $('soon').textContent = '3일 안에 수행평가가 ' + soon.length + '개 있습니다: ' + soon.map(a => subj(a.subject_id).name + '(' + leftText(a.due_at) + ')').join(', ');
   // 달력
-  $('month').textContent = monthTitle(month);
+  $('month').textContent = monthTitle(month); $('month-now').hidden = month === todayKey().slice(0, 7);
   const focusDay = document.activeElement?.dataset?.day;
   $('cal').innerHTML = calendar(month, list, true);
   if (focusDay) $('cal').querySelector('[data-day="' + focusDay + '"]')?.focus();
@@ -136,9 +135,7 @@ function render() {
   $('list-title').textContent = picked ? dayText(picked) : '수행평가';
   $('day-clear').hidden = !picked;
   document.querySelectorAll('[data-view]').forEach(b => { b.hidden = !!picked; b.classList.toggle('active', b.dataset.view === view); });
-  const days = [...new Set(shown.map(a => dateKey(a.due_at)))];
-  $('cards').innerHTML = days.map(k => { const on = shown.filter(a => dateKey(a.due_at) === k), left = dday(on[0].due_at);
-    return '<div class="group"><h3><span>' + dayText(k) + '</span><span class="left' + (left >= 0 && left <= 3 ? ' soon' : '') + '">' + (left < 0 ? '종료' : leftText(on[0].due_at)) + '</span></h3>' + on.map(card).join('') + '</div>'; }).join('')
+  $('cards').innerHTML = shown.map(card).join('')
     || '<div class="empty-box">' + (q ? '검색 결과가 없습니다. 다른 과목이나 제목으로 찾아보세요.' : picked ? '이날은 수행평가가 없습니다.' : view === 'next' ? '예정된 수행평가가 없습니다.' : '지난 수행평가가 없습니다.') + '</div>';
   // 권한별 메뉴
   $('add-btn').hidden = !(me.own.length || me.helper.length);
@@ -152,9 +149,9 @@ function renderManage() {
   $('staff-list').innerHTML = staff.map(s => '<div class="person"><span><b>' + esc(s.name) + '</b> ' + esc(s.email) + '</span>' + (s.is_admin ? '<span class="who">관리자</span>' : '<button class="btn btn-sm btn-danger" data-do="staff-del" data-id="' + esc(s.email) + '">삭제</button>') + '</div>').join('');
 }
 function card(a) {
-  const s = subj(a.subject_id), past = new Date(a.due_at) < Date.now();
-  return '<article class="card"><span class="tag ' + color(a.subject_id) + '">' + esc(s.name) + '</span><h4>' + esc(a.title) + '</h4>'
-    + '<div class="when">' + esc(timeText(a.due_at)) + ', ' + esc(target(a)) + '</div>' + (a.detail ? '<p>' + esc(a.detail) + '</p>' : '')
+  const s = subj(a.subject_id), past = new Date(a.due_at) < Date.now(), left = dday(a.due_at);
+  return '<article class="card"><div class="card-top"><span class="tag ' + color(a.subject_id) + '">' + esc(s.name) + '</span><span class="left' + (!past && left <= 3 ? ' soon' : '') + '">' + (past ? '종료' : leftText(a.due_at)) + '</span></div><h4>' + esc(a.title) + '</h4>'
+    + '<div class="when">' + esc(whenText(a.due_at)) + '<br>' + esc(target(a)) + '</div>' + (a.detail ? '<p>' + esc(a.detail) + '</p>' : '')
     + '<div class="by">' + esc(s.teacher_name) + ' 선생님' + (a.posted_role === 'helper' ? ' (일정 도우미가 등록)' : '') + '</div><div class="ops">'
     + (past ? '' : '<a class="btn btn-sm" target="_blank" rel="noopener" href="' + esc(calendarUrl(a)) + '">구글 캘린더에 추가</a>')
     + (canEdit(a.subject_id) ? '<button class="btn btn-sm" data-do="edit" data-id="' + a.id + '">수정</button>' : '')

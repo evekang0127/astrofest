@@ -4,7 +4,7 @@ if (window.top !== window.self) document.documentElement.style.display = 'none';
 (function () {
   var dark = matchMedia('(prefers-color-scheme: dark)');
   window.applyMode = function () {
-    var m = localStorage.getItem('sp-mode') || 'system';
+    var m = localStorage.getItem('sp-mode') || 'light';
     document.documentElement.dataset.theme = m === 'system' ? (dark.matches ? 'dark' : 'light') : m;
     return m;
   };
