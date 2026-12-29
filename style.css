@@ -82,11 +82,13 @@ select option { background:var(--sheet); color:var(--ink); }
 
 /* 첫 화면 아래에 겹쳐 놓은 바로가기 띠 */
 .band-wrap { position:relative; z-index:2; margin-top:-52px; }
-.band { display:grid; grid-template-columns:repeat(3,1fr); border-radius:16px; background:var(--sheet); box-shadow:0 10px 30px rgba(8,45,36,.18); }
+.band { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; border-radius:16px; background:var(--sheet); box-shadow:0 10px 30px rgba(8,45,36,.18); }
 .band a { display:flex; align-items:center; gap:16px; padding:24px 28px; text-decoration:none; } .band a + a { border-left:1px solid var(--line); }
 .band a > .ico { width:36px; height:36px; stroke-width:1.5; color:var(--accent); } .band a > span:nth-child(2) { flex:1; min-width:0; } .band b { display:block; font-size:20px; line-height:1.35; } .band small { font-size:16px; color:var(--soft); }
 .go { display:grid; place-items:center; flex:none; width:40px; height:40px; border-radius:50%; background:var(--tint); color:var(--accent); transition:background-color .3s,color .3s; } .go .ico { transition:transform .3s; }
 [data-theme=dark] .band .go { background:var(--page); }
+
+.band:not([data-n="3"]) a { padding:22px 18px; gap:12px; } .band:not([data-n="3"]) .go { display:none; }
 
 /* 오른쪽에 떠 있는 바로가기 */
 .quick { display:none; }
@@ -101,7 +103,7 @@ select option { background:var(--sheet); color:var(--ink); }
 
 /* 달력 */
 .cal-head { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px; } .cal-head h2 { font-size:28px; }
-#schedule { padding:72px 0 80px; } #schedule .hint { margin:16px 0; } #soon { margin:0; width:auto; }
+#schedule > .split { padding-block:56px 88px; } #schedule .hint { margin:16px 0; } #soon { margin:0; width:auto; }
 
 /* 아이콘과 과목 표시 */
 .ico { width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
@@ -109,7 +111,7 @@ select option { background:var(--sheet); color:var(--ink); }
 .badge { display:grid; place-items:center; flex:none; width:42px; height:42px; border-radius:12px; background:var(--s); color:#fff; } .badge .ico { width:25px; height:25px; }
 
 /* 수행평가 카드 그리드 */
-.shelf { padding:56px 0 64px; background:var(--tint); border-top:1px solid var(--line); }
+.shelf { padding-block:40px 88px; }
 .card.task { padding:18px; position:relative; border-color:color-mix(in srgb,var(--s) 34%,var(--sheet)); background:color-mix(in srgb,var(--s) 9%,var(--sheet)); }
 [data-theme=dark] .card.task { background:color-mix(in srgb,var(--s) 30%,var(--page)); border-color:color-mix(in srgb,var(--s) 60%,var(--line)); }
 .task h4 a { text-decoration:none; } .task h4 a::after { content:''; position:absolute; inset:0; border-radius:8px; } .task h4 a:focus-visible { outline:0; } .task h4 a:focus-visible::after { outline:3px solid var(--accent); outline-offset:2px; }
@@ -121,15 +123,28 @@ select option { background:var(--sheet); color:var(--ink); }
 /* 가장 가까운 일정은 두 칸을 차지하는 큰 카드로 */
 #cards > .task:first-child { grid-column:span 2; padding:28px; border-radius:16px; } #cards > .task:first-child .badge { width:56px; height:56px; border-radius:16px; } #cards > .task:first-child .badge .ico { width:34px; height:34px; } #cards > .task:first-child h4 { font-size:28px; } #cards > .task:first-child p { -webkit-line-clamp:4; }
 
+/* 페이지 머리: 일정·관리는 초록, 수행평가는 골드, 민원은 버건디 */
+.phead { background:var(--deep); color:#fff; overflow:hidden; } .phead.burg { background:var(--burg); } [data-theme=dark] .phead.burg { background:#5c1a30; } .phead.gold { background:var(--gold); color:#16251f; } [data-theme=dark] .phead.gold { background:#5d4e1c; color:#fff; }
+.phead > .wrap { display:flex; justify-content:space-between; align-items:center; min-height:200px; } .phead h1 { font-size:50px; outline:0; } .phead p { font-size:19px; max-width:34em; }
+.phead .ico { width:190px; height:190px; stroke-width:.8; color:var(--gold); opacity:.75; margin-block:-20px; } .phead.gold .ico { color:#00483b; opacity:.45; } [data-theme=dark] .phead.gold .ico { color:var(--gold); }
+header nav a[aria-current] { box-shadow:0 3px 0 var(--gold); } #app > .here { min-height:46vh; } #app > .band-wrap.here { min-height:0; }
+
+/* 역할별 첫 화면 */
+.home { padding:72px 0 88px; } .acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:20px; } .home h3 { font-size:22px; margin:32px 0 8px; }
+.tiles { display:grid; grid-template-columns:repeat(3,1fr); border:1px solid var(--line); border-radius:16px; overflow:hidden; } .tile { padding:20px 24px; text-decoration:none; color:var(--soft); } .tile + .tile { border-left:1px solid var(--line); } .tile b { display:block; font-size:42px; line-height:1.2; color:var(--accent); } .tile:hover { background:var(--tint); }
+.rows { list-style:none; } .row { display:flex; align-items:center; gap:12px; padding:16px 0; border-top:1px solid var(--line); } .row:first-child { border-top:0; } .row > a { display:flex; align-items:center; gap:16px; flex:1; min-width:0; text-decoration:none; } .row > .row-t { flex:1; } .row-t { min-width:0; } .row-t b { display:block; font-size:20px; line-height:1.4; overflow-wrap:anywhere; } .row-t small { font-size:16px; color:var(--soft); } .row > a:hover b { color:var(--accent); }
+.chk { gap:6px; } .chk .ico { width:18px; height:18px; opacity:.35; } .chk[aria-pressed=true] { background:var(--ok); border-color:var(--ok); color:var(--page); } .chk[aria-pressed=true] .ico { opacity:1; stroke-width:2.6; } .ready .badge { opacity:.55; } .row.ready .row-t b { color:var(--soft); }
+.preview { position:fixed; left:50%; bottom:20px; z-index:12; transform:translateX(-50%); display:flex; align-items:center; gap:16px; width:max-content; max-width:calc(100% - 24px); padding:10px 12px 10px 22px; border-radius:28px; background:var(--burg); color:#fff; box-shadow:0 8px 24px rgba(0,0,0,.3); } .preview .btn { border-radius:20px; background:#fff; color:#16251f; border-color:#fff; }
+#scope { font-size:19px; color:var(--soft); }
+
 /* 날짜 페이지 */
-#app[data-page=home] > [data-on]:not([data-on=home]),#app[data-page=day] > [data-on]:not([data-on=day]),#app[data-page=requests] > [data-on]:not([data-on=requests]) { display:none; }
+#app > [data-on]:not(.here) { display:none; }
 .page { padding:48px 0 88px; min-height:70vh; }
 .page h1 { font-size:46px; line-height:1.25; margin:28px 0 8px; outline:0; } #day-sub { white-space:pre-line; font-size:19px; color:var(--soft); margin-bottom:24px; } .day-nav { display:flex; gap:8px; }
 #day-cards { display:flex; flex-direction:column; gap:16px; } #day-add { margin-top:16px; }
 
 /* 민원 페이지 */
-.req-head { background:var(--burg); color:#fff; overflow:hidden; } [data-theme=dark] .req-head { background:#5c1a30; }
-.req-head > .wrap { display:flex; justify-content:space-between; align-items:center; min-height:220px; } .req-head h1 { font-size:54px; outline:0; } .req-head p { font-size:19px; max-width:32em; } .req-head .ico { width:200px; height:200px; stroke-width:.8; color:var(--gold); opacity:.75; margin-block:-20px; }
+
 #requests > .split { padding-block:56px 88px; grid-template-columns:320px minmax(0,1fr); }
 #req-form { display:flex; flex-direction:column; gap:12px; } #req-form h2 { margin:0; } #req-form textarea { min-height:180px; } #req-form .btn { align-self:flex-start; }
 .req-tabs { display:grid; grid-template-columns:repeat(4,1fr); border:1px solid var(--line); border-radius:16px; overflow:hidden; margin-bottom:24px; } .req-tabs button { padding:14px 8px; border:0; background:none; cursor:pointer; line-height:1.4; } .req-tabs button + button { border-left:1px solid var(--line); } .req-tabs b { display:block; font-size:28px; }
@@ -177,7 +192,7 @@ button.day { cursor:pointer; } button.day:hover { box-shadow:inset 0 0 0 2px var
 .empty-box { width:100%; padding:20px 0; color:var(--soft); }
 
 /* 선생님·관리자 */
-.manage { padding:72px 0; border-top:1px solid var(--line); } .manage > .split { grid-template-columns:320px minmax(0,1fr); } .manage > .flip { grid-template-columns:minmax(0,1fr) 340px; }
+.manage > .split { padding-block:56px 88px; } .manage > .split { grid-template-columns:320px minmax(0,1fr); } .manage > .flip { grid-template-columns:minmax(0,1fr) 340px; }
 .manage .side > p { color:var(--soft); margin-bottom:20px; }
 .inline { display:flex; gap:8px; flex-wrap:wrap; }
 .inline input { flex:1 1 200px; } .inline select { flex:0 0 auto; }
@@ -220,14 +235,14 @@ footer { background:var(--tint); border-top:1px solid var(--line); padding:36px 
   .name b { font-size:21px; } .name small { font-size:12px; } .hero .slogan { position:static; margin-top:20px; font-size:15px; } .gate-cal > .slogan { font-size:15px; bottom:-28px; }
   .brand { font-size:17px; gap:8px; } .brand img { width:30px; height:30px; }
   .tools { gap:8px; } .tools .btn-sm { padding:5px 10px; } .mode select { padding:4px; }
-  .gate h1,.page h1 { font-size:34px; } .hero h1,.req-head h1 { font-size:38px; } .page h1 { margin-top:20px; }
-  .gate-main { padding-block:24px 40px; } .gate-text > p,#hero-sub,.req-head p { font-size:17px; } .gate-cal { padding:0 0 16px 16px; }
+  .gate h1,.page h1 { font-size:34px; } .hero h1,.phead h1 { font-size:38px; } .page h1 { margin-top:20px; }
+  .gate-main { padding-block:24px 40px; } .gate-text > p,#hero-sub,.phead p { font-size:17px; } .gate-cal { padding:0 0 16px 16px; }
   .hero > .wrap { display:block; min-height:0; padding-block:36px 148px; } .hero-art { position:absolute; right:0; bottom:140px; z-index:0; } .hero .hero-art .ico { width:104px; height:104px; opacity:.35; } .hero-text { position:relative; z-index:1; } .hero-ctl { left:16px; bottom:76px; gap:8px; } .bar { width:72px; }
-  .band { grid-template-columns:1fr; } .band a { padding:14px 20px; } .band a + a { border-left:0; border-top:1px solid var(--line); } .band .go { display:grid; }
+  .band { grid-auto-flow:row; } .band[data-n] a { padding:14px 20px; } .band a { padding:14px 20px; } .band a + a { border-left:0; border-top:1px solid var(--line); } .band[data-n] .go { display:grid; }
   .roles { grid-template-columns:1fr; } .roles div,.roles div:first-child { padding:12px 0; border-left:0; border-top:1px solid var(--line); }
-  #schedule { padding-block:48px; } .manage { padding-block:48px; } .page { padding-top:24px; }
+  #schedule > .split,.manage > .split,.shelf { padding-block:32px 56px; } .home { padding-block:48px 64px; } .page { padding-top:24px; } .row { flex-wrap:wrap; } .row > a { flex-basis:100%; } .tile { padding:14px 12px; font-size:16px; } .tile b { font-size:30px; }
   .filters { margin-left:0; flex-wrap:wrap; width:100%; } .search { flex:1 1 100%; } #cards { grid-template-columns:minmax(0,1fr); } #cards > .task:first-child { grid-column:auto; padding:20px; }
-  .req-head > .wrap { min-height:150px; } .req-head .ico { display:none; } #requests > .split { padding-block:32px 56px; } .req-tabs button { padding:10px 2px; font-size:15px; } .req-tabs b { font-size:22px; }
+  .phead > .wrap { min-height:140px; } .phead .ico { display:none; } #requests > .split { padding-block:32px 56px; } .req-tabs button { padding:10px 2px; font-size:15px; } .req-tabs b { font-size:22px; }
   .day { min-height:58px; padding:4px; gap:3px; }
   .mark { height:7px; padding:0; font-size:0; border-radius:2px; background:var(--s); } .mark .ico { display:none; }
   .card.full { padding:20px; } .shelf { padding-block:40px; } .more { line-height:1; }
@@ -292,7 +307,7 @@ footer { background:var(--tint); border-top:1px solid var(--line); padding:36px 
 @keyframes gone { to { opacity:0; transform:translateX(var(--go)); } } @keyframes come { from { opacity:0; transform:translateX(var(--from)); } }
 
 /* 내려가면서 화면에 들어오는 카드가 아래에서 떠오른다. 지원하지 않는 브라우저에서는 그냥 보인다. */
-@supports (animation-timeline:view()) { @media (prefers-reduced-motion:no-preference) { :root:not([data-motion=off]) :is(.task:not(.full),.subject,.shelf .list-head,.req) { animation:rise linear both; animation-timeline:view(); animation-range:entry 0% entry 50%; } } }
+@supports (animation-timeline:view()) { @media (prefers-reduced-motion:no-preference) { :root:not([data-motion=off]) :is(.task:not(.full),.subject,.req) { animation:rise linear both; animation-timeline:view(); animation-range:entry 0% entry 50%; } } }
 @keyframes rise { from { opacity:.3; transform:translateY(40px); } }
 [data-motion=off] :is(*,::before,::after) { animation:none !important; transition:none !important; } html[data-motion=off] { scroll-behavior:auto; }
 [data-motion=off] .btn::after { display:none; }

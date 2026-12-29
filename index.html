@@ -18,7 +18,7 @@
 <meta property="og:url" content="https://suhaeng-alimi.pages.dev/">
 <meta property="og:image" content="https://suhaeng-alimi.pages.dev/icons/emblem-256.png">
 <script src="theme.js?v=993121b0e5"></script>
-<link rel="stylesheet" href="style.css?v=b287c240e7">
+<link rel="stylesheet" href="style.css?v=b1b78ba914">
 </head>
 <body>
 <!-- 1. 로그인 전 화면 -->
@@ -47,13 +47,13 @@
 <div id="app" hidden>
 <header>
   <div class="wrap">
-    <a class="brand" href="#hero" data-nav><img src="icons/emblem-192.png" width="38" height="38" alt=""><span class="name"><b>DSA</b><small>DaeShin Alamie</small></span></a>
+    <a class="brand" href="#home" data-nav><img src="icons/emblem-192.png" width="38" height="38" alt=""><span class="name"><b>DSA</b><small>DaeShin Alamie</small></span></a>
     <nav aria-label="메뉴">
       <a href="#schedule" data-nav>일정</a>
       <a href="#tasks" data-nav>수행평가</a>
       <a href="#requests" data-nav>민원</a>
-      <a href="#manage" data-nav id="nav-manage" hidden>내 과목</a>
-      <a href="#staff" data-nav id="nav-staff" hidden>선생님 관리</a>
+      <a href="#manage" data-nav data-role="teacher" id="nav-manage" hidden>내 과목</a>
+      <a href="#staff" data-nav data-role="admin" id="nav-staff" hidden>선생님 관리</a>
     </nav>
     <div class="tools"><span class="who" id="who"></span><label class="mode"><span>화면</span><select data-mode aria-label="화면 색"><option value="light">라이트</option><option value="dark">다크</option><option value="system">기기 설정</option></select></label><button class="btn btn-sm" id="logout-btn">로그아웃</button></div>
   </div>
@@ -63,7 +63,7 @@
 <section class="hero" id="hero" data-on="home" aria-label="다가오는 수행평가">
   <div class="wrap">
     <div class="hero-text" id="hero-text">
-      <h1 id="hero-title">일정을 불러오는 중…</h1>
+      <h1 id="hero-title" tabindex="-1">일정을 불러오는 중…</h1>
       <p id="hero-sub"></p>
       <a class="btn" id="hero-go" hidden>자세히 보기<span class="go"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></a>
     </div>
@@ -77,13 +77,27 @@
     </div>
   </div>
 </section>
-<div class="wrap band-wrap" data-on="home"><div class="band">
-  <a href="#schedule" data-nav><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg><span><b>달력</b><small id="band-cal"></small></span><span class="go"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></a>
+<div class="wrap band-wrap" data-on="home"><div class="band" id="band">
+  <a href="#schedule" data-nav><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg><span><b>일정</b><small id="band-cal"></small></span><span class="go"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></a>
   <a href="#tasks" data-nav><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><span><b>수행평가</b><small id="band-tasks"></small></span><span class="go"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></a>
   <a href="#requests" data-nav><svg class="ico" aria-hidden="true"><use href="#i-talk"/></svg><span><b>민원</b><small id="band-req"></small></span><span class="go"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></a>
+  <a href="#manage" data-nav data-role="teacher" hidden><svg class="ico" aria-hidden="true"><use href="#i-korean"/></svg><span><b>내 과목</b><small id="band-own"></small></span><span class="go"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></a>
+  <a href="#staff" data-nav data-role="admin" hidden><svg class="ico" aria-hidden="true"><use href="#i-group"/></svg><span><b>선생님 관리</b><small id="band-staff"></small></span><span class="go"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></a>
 </div></div>
 
-<main id="schedule" data-on="home">
+<!-- 첫 화면 아래: 학생은 이번 주 준비, 선생님과 관리자는 할 일 -->
+<section class="home" id="home" data-on="home" aria-labelledby="home-title">
+  <div class="wrap split">
+    <div class="side"><h2 id="home-title"></h2><p class="hint" id="home-sub"></p><div class="acts" id="home-act"></div></div>
+    <div id="home-body"></div>
+  </div>
+</section>
+
+<main id="schedule" data-on="schedule">
+  <div class="phead"><div class="wrap">
+    <div><h1 tabindex="-1">일정</h1><p>날짜를 누르면 그날의 수행평가를 자세히 볼 수 있습니다.</p></div>
+    <svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg>
+  </div></div>
   <div class="wrap split">
     <div class="side">
       <h2 id="month" aria-live="polite"></h2>
@@ -96,16 +110,19 @@
         <select id="my-grade" aria-label="학년"><option value="">전체 학년</option><option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option></select>
         <select id="my-class" aria-label="반"></select>
       </div>
-      <p class="hint">날짜를 누르면 그날의 수행평가를 자세히 볼 수 있습니다.</p>
       <div class="notice" id="soon" hidden></div>
     </div>
     <div class="cal" id="cal"></div>
   </div>
 </main>
 
-<section class="shelf" id="tasks" data-on="home" aria-label="수행평가 목록">
-  <div class="wrap">
-    <div class="list-head"><h2 id="list-title">수행평가</h2><button class="btn btn-primary btn-sm" id="add-btn" hidden>일정 등록</button>
+<section id="tasks" data-on="tasks" aria-label="수행평가 목록">
+  <div class="phead gold"><div class="wrap">
+    <div><h1 tabindex="-1">수행평가</h1><p id="tasks-sub"></p></div>
+    <svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>
+  </div></div>
+  <div class="wrap shelf">
+    <div class="list-head"><p id="scope"></p><button class="btn btn-primary btn-sm" id="add-btn" hidden>일정 등록</button>
       <div class="filters">
         <button class="fbtn active" data-view="next">예정</button>
         <button class="fbtn" data-view="past">지난 일정</button>
@@ -116,11 +133,15 @@
   </div>
 </section>
 
-<section class="manage" id="manage" data-on="home" hidden>
+<section class="manage" id="manage" data-on="manage" data-role="teacher" hidden>
+  <div class="phead"><div class="wrap">
+    <div><h1 tabindex="-1">내 과목</h1><p>과목을 추가하면 그 과목의 수행평가 일정을 올릴 수 있습니다.</p></div>
+    <svg class="ico" aria-hidden="true"><use href="#i-korean"/></svg>
+  </div></div>
   <div class="wrap split">
     <div class="side">
-      <h2>내 과목</h2>
-      <p>과목을 추가하면 그 과목의 수행평가 일정을 올릴 수 있습니다. 일정 도우미로 지정한 학생은 일정을 등록하고 수정할 수 있고, 삭제는 할 수 없습니다.</p>
+      <h2>과목 추가</h2>
+      <p>일정 도우미로 지정한 학생은 일정을 등록하고 수정할 수 있고, 삭제는 할 수 없습니다.</p>
       <form class="inline" id="subject-form">
         <input id="subject-name" maxlength="30" required placeholder="과목 이름 (예: 통합과학)" aria-label="과목 이름">
         <select id="subject-grade" aria-label="학년"><option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option></select>
@@ -131,11 +152,15 @@
   </div>
 </section>
 
-<section class="manage" id="staff" data-on="home" hidden>
+<section class="manage" id="staff" data-on="staff" data-role="admin" hidden>
+  <div class="phead"><div class="wrap">
+    <div><h1 tabindex="-1">선생님 관리</h1><p>여기에 등록한 선생님만 과목과 수행평가 일정을 만들 수 있습니다.</p></div>
+    <svg class="ico" aria-hidden="true"><use href="#i-group"/></svg>
+  </div></div>
   <div class="wrap split flip">
     <div class="side">
-      <h2>선생님 관리</h2>
-      <p>여기에 등록한 선생님만 과목과 수행평가 일정을 만들 수 있습니다. 선생님이 로그인할 때 쓰는 학교 구글 계정을 입력하세요.</p>
+      <h2>선생님 등록</h2>
+      <p>선생님이 로그인할 때 쓰는 학교 구글 계정을 입력하세요.</p>
       <form class="inline" id="staff-form">
         <input id="staff-name" maxlength="20" required placeholder="이름" aria-label="선생님 이름">
         <input id="staff-email" type="email" required placeholder="학교 구글 계정 이메일" aria-label="선생님 이메일">
@@ -150,7 +175,7 @@
 <section class="page" id="day" data-on="day" aria-labelledby="day-title">
   <div class="wrap split">
     <div class="side">
-      <button class="btn btn-sm" id="day-back">달력으로</button>
+      <button class="btn btn-sm" id="day-back">돌아가기</button>
       <h1 id="day-title" tabindex="-1"></h1>
       <p id="day-sub"></p>
       <div class="day-nav"><button class="btn btn-sm" id="day-prev">전날</button><button class="btn btn-sm" id="day-next">다음 날</button></div>
@@ -162,7 +187,7 @@
 
 <!-- 민원 페이지 -->
 <section id="requests" data-on="requests" aria-labelledby="req-title">
-  <div class="req-head"><div class="wrap">
+  <div class="phead burg"><div class="wrap">
     <div><h1 id="req-title" tabindex="-1">민원</h1><p>학교나 이 사이트에 바라는 점을 남기면 선생님이 확인하고 진행 상황을 표시합니다.</p></div>
     <svg class="ico" aria-hidden="true"><use href="#i-talk"/></svg>
   </div></div>
@@ -181,11 +206,14 @@
 </section>
 
 <nav class="quick" aria-label="빠른 이동">
-  <a href="#schedule" data-nav><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg>달력</a>
+  <a href="#home" data-nav><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg>처음</a>
+  <a href="#schedule" data-nav><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg>일정</a>
   <a href="#tasks" data-nav><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>수행평가</a>
   <a href="#requests" data-nav><svg class="ico" aria-hidden="true"><use href="#i-talk"/></svg>민원</a>
   <button id="to-top"><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg>위로</button>
 </nav>
+
+<div class="preview" id="preview" role="status" hidden><span>학생 화면을 미리 보고 있습니다</span><button class="btn btn-sm" id="preview-off">끝내기</button></div>
 
 <footer><div class="wrap foot"><span>학생이 만든 서비스입니다. 정확한 일정은 담당 선생님의 안내를 확인하세요.<br>글꼴: 대한민국정부상징체, 문화체육관광부, 공공누리 제4유형</span><span><a href="privacy.html">개인정보처리방침</a> <button type="button" class="link" data-motion></button></span></div></footer>
 </div>
@@ -247,6 +275,8 @@
 <symbol id="i-cal" viewBox="0 0 24 24"><path d="M4 6h16v14.5H4zM4 10.5h16M8 3.5v4M16 3.5v4M8 14.5h2M14 14.5h2"/></symbol>
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11.5M9 12h11.5M9 18h11.5M3.5 6l1 1 1.8-2M3.5 12l1 1 1.8-2M3.5 18l1 1 1.8-2"/></symbol>
 <symbol id="i-talk" viewBox="0 0 24 24"><path d="M4 5h16v11.5h-7.5L8 20.5v-4H4zM8 9.5h8M8 12.5h5"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9.5h-5.5V14h-5v6.5H4z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></symbol>
 <symbol id="i-group" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c0-3.5 2.3-5.5 5.5-5.500s5.5 2 5.5 5.500M15.5 6a3 3 0 0 1 0 5.500M17 14c2.2.5 3.5 2.3 3.5 5"/></symbol>
 <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></symbol>
@@ -259,6 +289,6 @@
 <feDisplacementMap in="SourceGraphic" in2="hs" scale=".16" xChannelSelector="R" yChannelSelector="G" result="one"/><feDisplacementMap in="one" in2="vs" scale=".16" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 
 <script src="vendor/supabase-2.121.0.js" defer></script>
-<script type="module" src="app.js?v=f2ff38dbcf"></script>
+<script type="module" src="app.js?v=6e75e82d1b"></script>
 </body>
 </html>
