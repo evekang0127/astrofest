@@ -1,7 +1,7 @@
 // ===== 설정 =====
 const SB_URL = 'https://kqwpvdyitmvtthgfywvs.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtxd3B2ZHlpdG12dHRoZ2Z5d3ZzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE3OTUwMzUsImV4cCI6MjEwNzM3MTAzNX0.L6hjJ-l-Cl2Iud7A9ahHHpVWFbLFTap_ihAU-6Uon7o';   // 공개해도 되는 키. 권한은 supabase/schema.sql의 규칙이 막는다.
-const VERSION = 'df6c73494683';
+const VERSION = 'e3c4b1959481';
 const CLASS_COUNT = 12;     // 학년당 반 수
 if (!window.supabase) { delete document.documentElement.dataset.auto; delete document.documentElement.dataset.consent; document.getElementById('login-btn').textContent = '불러오지 못했습니다. 새로고침하세요'; throw new Error('supabase-js 로드 실패'); }
 const { createClient } = window.supabase;
@@ -17,7 +17,7 @@ const sb = createClient(SB_URL, SB_KEY, { auth:{ storage:box, flowType:'pkce' } 
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let full = null, me = null, asStudent = false, subjects = [], items = [], helpers = [], staff = [], reqs = [], view = 'next', editing = null;
+let full = null, me = null, asStudent = false, subjects = [], items = [], helpers = [], staff = [], reqs = [], myReqs = [], view = 'next', editing = null;
 
 // ===== 날짜 (항상 한국 시간) =====
 const kst = iso => new Date(new Date(iso).getTime() + 9*3600e3).toISOString();      // 2027-03-02T09:00...
@@ -60,7 +60,7 @@ function morph(kind, before, update, after) {
 let lastFocus;
 function open(id) {
   const from = lastFocus = document.activeElement, box = $(id).querySelector('.modal');
-  morph('pop', () => from !== document.body && tag(from, 'pop'), () => { $(id).classList.add('active'); $(id).querySelector('select,input,.a button').focus(); }, () => tag(box, 'pop'));
+  morph('pop', () => from !== document.body && tag(from, 'pop'), () => { $(id).classList.add('active'); $(id).querySelector('select,input,textarea,.a button').focus(); }, () => tag(box, 'pop'));
 }
 function closeNow() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active')); lastFocus?.focus({ preventScroll:true }); }
 function closeAll() { morph('pop', () => tag(document.querySelector('.modal-overlay.active .modal'), 'pop'), closeNow, () => lastFocus?.isConnected && lastFocus !== document.body && tag(lastFocus, 'pop')); }
@@ -126,8 +126,8 @@ keepBoxes.forEach(c => { c.checked = kept(); c.onchange = () => {
 const tagGate = () => { tag($('gate-cal'), 'cal'); tag(document.querySelector('.gate h1'), 'hero'); };
 const tagApp = () => { tag($('cal'), 'cal'); tag($('hero-title'), 'hero'); };
 function clearAll() {
-  clearTimeout(saveTimer); me = full = null; asStudent = false; rooms = {}; lastSet = null; see = 'all'; loaded = false; uid = ''; pend = { p:{}, n:{}, s:null }; prog = new Map(); notes = []; cur = null; gcLink = null; logs = { acc:[], all:[] }; talks = []; helped = []; tcur = null; talkTag = ''; talkSeq++; shown = { id:null, last:0 }; drafts.clear(); lines.clear(); acked.clear(); dropped.clear();
-  urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); for (const id of ['n-title', 'n-body', 'n-day', 'n-url', 'log-q', 'c-text', 'ask-text', 'f-title', 'f-detail', 'search', 'subject-name', 'staff-name', 'staff-email']) $(id).value = ''; for (const id of ['board', 'n-list', 'n-att', 'log-table', 'mine-sum', 'set-who', 'profile-sub', 'saved', 't-list', 'c-msgs', 'c-title', 'c-sub', 'ask-what', 'talk-n', 'hero-title', 'hero-sub', 'soon', 'who', 'set-agree', 'gc-state', 'confirm-text', 'peek-body', 'room-list', 'day-title', 'day-sub', 'home-sub']) $(id).innerHTML = ''; $('editor').hidden = $('chat').hidden = $('talk-n').hidden = true; $('big-img').removeAttribute('src');
+  clearTimeout(saveTimer); me = full = null; asStudent = false; rooms = {}; lastSet = null; see = 'all'; loaded = false; uid = ''; pend = { p:{}, n:{}, s:null }; prog = new Map(); notes = []; cur = null; gcLink = null; logs = { acc:[], all:[] }; talks = []; helped = []; tcur = null; talkTag = ''; talkSeq++; shown = { id:null, last:0 }; drafts.clear(); asks.clear(); answers.clear(); draftNew = null; myReqs = []; document.title = TITLE; lines.clear(); acked.clear(); dropped.clear();
+  urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); for (const id of ['n-title', 'n-body', 'n-day', 'n-url', 'log-q', 'c-text', 'ask-text', 'ask-topic', 'answer-text', 'f-title', 'f-detail', 'search', 'subject-name', 'staff-name', 'staff-email']) $(id).value = ''; for (const id of ['board', 'n-list', 'n-att', 'log-table', 'mine-sum', 'set-who', 'profile-sub', 'saved', 't-list', 'c-msgs', 'c-title', 'c-sub', 'ask-about', 'ask-to', 'answer-what', 'talk-n', 'hero-title', 'hero-sub', 'soon', 'who', 'set-agree', 'gc-state', 'confirm-text', 'peek-body', 'room-list', 'day-title', 'day-sub', 'home-sub']) $(id).innerHTML = ''; $('editor').hidden = $('chat').hidden = $('talk-n').hidden = true; $('big-img').removeAttribute('src');
   for (const id of ['my-grade', 'my-class']) { localStorage.removeItem('sp-' + id); $(id).value = $(id.replace('my', 'set')).value = ''; }
   $('home-body').innerHTML = ''; $('day-cards').innerHTML = ''; items = subjects = helpers = staff = reqs = []; localStorage.removeItem('sp-last'); $('cards').innerHTML = $('cal').innerHTML = $('subjects').innerHTML = $('staff-list').innerHTML = $('req-list').innerHTML = $('req-text').value = '';
 }
@@ -173,21 +173,23 @@ const dayNotes = k => asStudent ? [] : notes.filter(n => n.day === k);
 function preview(on) { asStudent = on; me = seen(); morph('page', () => {}, () => { history.pushState(null, '', '#home'); showPage(); render(); renderManage(); scrollTo({ top:0, behavior:'instant' }); }, () => {}); }
 $('preview-off').onclick = () => preview(false);
 async function pull() {
-  const since = new Date(Date.now() - 180*864e5).toISOString(), t0 = Date.now(), tk = ++talkSeq; let marks, sets, room, link, saved, talk;
-  [full, subjects, items, helpers, staff, reqs, marks, saved, sets, room, link, talk] = await Promise.all([
+  const since = new Date(Date.now() - 180*864e5).toISOString(), t0 = Date.now(), tk = ++talkSeq; let marks, sets, room, link, saved, talk, own;
+  [full, subjects, items, helpers, staff, reqs, marks, saved, sets, room, link, talk, own] = await Promise.all([
     run(sb.rpc('sp_me')),
     run(sb.from('sp_subjects').select('id,name,grade,teacher_name').order('grade').order('name')),
     run(sb.from('sp_assessments').select('id,subject_id,title,detail,class_no,due_at,posted_role').gte('due_at', since).order('due_at')),
     run(sb.from('sp_helpers').select('id,subject_id,email').order('email')),
     run(sb.from('sp_staff').select('email,name,is_teacher,is_admin').order('name')),
-    run(sb.from('sp_requests').select('id,message,status,status_at,created_on').order('seq', { ascending:false }).limit(200)),
+    run(sb.from('sp_requests').select('id,message,status,status_at,created_on,reply').order('seq', { ascending:false }).limit(200)),
     run(sb.from('sp_progress').select('assessment_id,status')),
     run(sb.from('sp_notes').select('id,title,body,day,links,files').order('updated_at', { ascending:false })),
     run(sb.from('sp_settings').select('grade,class_no,mode,rooms')),
     run(sb.from('sp_classroom').select('work_id,course_id,course_name,title,detail,link,due_at,status,submitted').gte('due_at', since)),
     run(sb.from('sp_classroom_link').select('synced_at,error')),
     run(sb.rpc('sp_talk_list', { p_tag:talkTag })),
+    run(sb.rpc('sp_request_mine')),
   ]);
+  myReqs = own || [];
   me = seen(); gcLink = link[0] || null; if (tk === talkSeq) setTalk(talk); const oldProg = prog, oldNotes = notes; prog = new Map(marks.map(m => [m.assessment_id, m.status]));
   // 클래스룸 과제도 수행평가와 같은 모양으로 바꿔 달력과 카드에 함께 보여 준다(본인에게만).
   for (const w of room) {
@@ -221,6 +223,7 @@ let see = 'all';
 const inView = a => see === 'all' || (see === 'own') === isOwn(a);
 const noun = list => list.some(a => a.gc) ? '일정' : '수행평가', nounIs = list => list.some(a => a.gc) ? '일정이' : '수행평가가';
 document.querySelectorAll('[data-see]').forEach(b => b.onclick = () => { see = b.dataset.see; morph('cal', () => tag($('cal'), 'cal'), render, () => tag($('cal'), 'cal')); });
+$('see-list').onchange = e => { see = e.target.value; morph('list', tagCards, render, tagCards); };
 function calendar(key, list, clickable) {
   const [y, m] = key.split('-').map(Number), first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), last = new Date(Date.UTC(y, m, 0)).getUTCDate();
   let html = [...'일월화수목금토'].map(d => '<div class="wd">' + d + '</div>').join('') + '<div class="day"></div>'.repeat(first);
@@ -299,9 +302,14 @@ function renderReq() {
   $('req-list').innerHTML = reqs.filter(q => reqView === 'all' || q.status === reqView).map(q => { const at = STEPS.findIndex(s => s[0] === q.status);
     return '<article class="req" data-st="' + q.status + '" data-rid="' + q.id + '"><div class="req-by"><span class="badge">' + icon('user') + '</span><b>익명</b><span>' + dayOnly(q.created_on) + '</span></div><p>' + esc(q.message) + '</p>'
       + '<ol class="track" aria-label="진행 상황">' + STEPS.map(([k, t], i) => '<li' + (i <= at ? ' class="on"' : '') + (i === at ? ' aria-current="step"' : '') + '>' + t + (i === at && q.status_at ? '<small>' + dayOnly(q.status_at) + '</small>' : '') + '</li>').join('') + '</ol>'
-      + (staffOnly ? '<div class="ops">' + STEPS.filter(s => s[0] !== q.status).map(([k, t]) => '<button class="btn btn-sm" data-do="req-set" data-st="' + k + '" data-id="' + q.id + '">' + t + (k === 'done' ? '로' : '으로') + ' 변경</button>').join('') + '<button class="btn btn-sm btn-danger" data-do="req-del" data-id="' + q.id + '">글 삭제</button></div>' : '') + '</article>'; }).join('')
+      + (q.reply ? '<div class="req-re"><b>답변</b><p>' + esc(q.reply) + '</p></div>' : '')
+      + (!staffOnly && myReqs.includes(q.id) ? '<div class="ops"><button class="btn btn-sm" data-do="req-cancel" data-id="' + q.id + '">내가 쓴 민원 취소</button></div>' : '')
+      + (staffOnly ? '<div class="ops"><button class="btn btn-sm" data-do="req-reply" data-id="' + q.id + '">' + (q.reply ? '답변 고치기' : '답변 쓰기') + '</button>' + STEPS.filter(s => s[0] !== q.status).map(([k, t]) => '<button class="btn btn-sm" data-do="req-set" data-st="' + k + '" data-id="' + q.id + '">' + t + (k === 'done' ? '로' : '으로') + ' 변경</button>').join('') + '<button class="btn btn-sm btn-danger" data-do="req-del" data-id="' + q.id + '">글 삭제</button></div>' : '') + '</article>'; }).join('')
     || '<div class="empty-box">' + (!loaded ? '불러오는 중…' : reqView === 'all' ? '아직 민원이 없습니다. 첫 민원을 남겨 보세요.' : '이 단계에 있는 민원이 없습니다.') + '</div>';
 }
+let answering = null; const answers = new Map();      // 쓰다 만 답변은 창을 닫아도 남겨 둔다
+$('answer-text').oninput = e => answers.set(answering, e.target.value);
+$('answer-form').onsubmit = e => { e.preventDefault(); const id = answering, reply = $('answer-text').value.trim(); act(e.submitter, async () => { await change(sb.from('sp_requests').update({ reply }).eq('id', id)); answers.delete(id); closeNow(); }, reply ? '답변을 저장했습니다' : '답변을 지웠습니다'); };
 const tagReqs = () => [...document.querySelectorAll('.req')].slice(0, 12).forEach(q => tag(q, 'req-' + q.dataset.rid));
 $('req-tabs').onclick = e => { const t = e.target.closest('[data-req]'); if (!t) return; reqView = t.dataset.req; morph('list', tagReqs, renderReq, tagReqs); $('req-tabs').querySelector('[data-req="' + reqView + '"]')?.focus({ preventScroll:true }); };
 function render() {
@@ -322,7 +330,7 @@ function render() {
   $('soon').textContent = '3일 안에 ' + nounIs(soon) + ' ' + soon.length + '개 있습니다: ' + soon.map(a => subj(a.subject_id).name + '(' + leftText(a.due_at) + ')').join(', ');
   // 달력
   hidePeek();
-  const personal = !asStudent && (items.some(a => a.gc) || notes.some(n => n.day)); if (!personal) see = 'all'; $('cal-own').hidden = !personal; $('to-rooms').hidden = !items.some(a => a.gc);
+  const personal = !asStudent && (items.some(a => a.gc) || notes.some(n => n.day)); if (!personal) see = 'all'; $('cal-own').hidden = $('see-list').hidden = !personal; $('see-list').value = see; $('to-rooms').hidden = !items.some(a => a.gc);
   document.querySelectorAll('[data-see]').forEach(b => { b.classList.toggle('active', b.dataset.see === see); b.setAttribute('aria-pressed', b.dataset.see === see); });
   $('month').textContent = monthTitle(month); $('month-now').hidden = month === todayKey().slice(0, 7);
   const focusDay = document.activeElement?.dataset?.day;
@@ -331,10 +339,10 @@ function render() {
   // 목록
   const q = $('search').value.trim().toLowerCase();
   const shown = (view === 'next' ? coming : list.filter(a => new Date(a.due_at) < now).reverse())
-    .filter(a => !q || (a.title + ' ' + subj(a.subject_id).name).toLowerCase().includes(q));
+    .filter(a => inView(a) && (!q || (a.title + ' ' + subj(a.subject_id).name).toLowerCase().includes(q)));
   document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
   $('cards').innerHTML = shown.map(a => card(a)).join('')
-    || '<div class="empty-box">' + (q ? '검색 결과가 없습니다. 다른 과목이나 제목으로 찾아보세요.' : view === 'next' ? '예정된 수행평가가 없습니다.' : '지난 수행평가가 없습니다.') + '</div>';
+    || '<div class="empty-box">' + (q ? '검색 결과가 없습니다. 다른 과목이나 제목으로 찾아보세요.' : see !== 'all' ? (see === 'own' ? '내 일정이' : '반 일정이') + ' 없습니다.' : view === 'next' ? '예정된 수행평가가 없습니다.' : '지난 수행평가가 없습니다.') + '</div>';
   // 권한별 메뉴
   $('add-btn').hidden = !(me.own.length || me.helper.length);
   renderDay(); renderReq();
@@ -362,16 +370,16 @@ function renderHome(coming, fresh) {
     $('home-title').textContent = '이번 주 준비';
     $('home-sub').textContent = !week.length ? '7일 안에 예정된 수행평가가 없습니다.' : rest ? '7일 안에 준비할 ' + nounIs(week) + ' ' + rest + '개 남았습니다.' : '7일 안의 ' + (noun(week) === '일정' ? '일정을' : '수행평가를') + ' 모두 완료했습니다.';
     const news = unreadTalks().length;
-    $('home-act').innerHTML = add + (news ? '<a class="btn btn-sm" href="#talk" data-nav>새 연락 ' + news + '개</a>' : '') + ($('my-grade').value && $('my-class').value ? '' : '<a class="btn btn-sm" href="#settings" data-nav>내 학년과 반 고르기</a>');
+    $('home-act').innerHTML = add + (news ? '<a class="btn btn-sm" href="#talk" data-nav>새 답변 ' + news + '개</a>' : '') + ($('my-grade').value && $('my-class').value ? '' : '<a class="btn btn-sm" href="#settings" data-nav>내 학년과 반 고르기</a>');
     $('home-body').innerHTML = week.length ? '<ul class="rows">' + week.map(row).join('') + '</ul>' : '<div class="empty-box">' + (coming.length ? '다음 수행평가는 ' + esc(whenText(coming[0].due_at)) + '입니다.' : '일정이 올라오면 여기에 표시됩니다.') + '</div>';
     return;
   }
   const got = unreadTalks(), own = coming.filter(a => canEdit(a.subject_id)).slice(0, 5), wait = reqs.filter(q => q.status === 'new').slice(0, 3);
   $('home-title').textContent = me.admin ? '관리자 할 일' : '선생님 할 일';
-  $('home-sub').textContent = me.admin && !staff.some(s => s.is_teacher) ? '먼저 선생님을 등록하세요. 등록한 선생님만 일정을 올릴 수 있습니다.' : me.teacher && !me.own.length ? '먼저 과목을 추가하세요. 그다음 일정을 올릴 수 있습니다.' : fresh || got.length ? [fresh && '확인할 민원 ' + fresh + '건', got.length && '답할 연락 ' + got.length + '건'].filter(Boolean).join(', ') + '이 있습니다.' : '확인할 민원과 연락이 없습니다.';
+  $('home-sub').textContent = me.admin && !staff.some(s => s.is_teacher) ? '먼저 선생님을 등록하세요. 등록한 선생님만 일정을 올릴 수 있습니다.' : me.teacher && !me.own.length ? '먼저 과목을 추가하세요. 그다음 일정을 올릴 수 있습니다.' : fresh || got.length ? [fresh && '확인할 민원 ' + fresh + '건', got.length && '답할 문의 ' + got.length + '건'].filter(Boolean).join(', ') + '이 있습니다.' : '확인할 민원과 문의가 없습니다.';
   $('home-act').innerHTML = add + (me.admin ? '<a class="btn btn-sm" href="#staff" data-nav>선생님 등록</a>' : '') + (me.teacher ? '<a class="btn btn-sm" href="#manage" data-nav>과목과 도우미 관리</a>' : '') + '<button class="btn btn-sm" data-preview>학생 화면 미리 보기</button>';
-  $('home-body').innerHTML = '<div class="tiles">' + (me.admin ? tile('staff', staff.filter(s => s.is_teacher).length, '등록된 선생님') : tile('manage', me.own.length, '내 과목')) + tile('tasks', coming.length, '예정된 수행평가') + tile('requests', fresh, '확인할 민원') + tile('talk', got.length, '읽지 않은 연락') + '</div>'
-    + (got.length ? '<h3>답할 연락</h3><ul class="rows">' + got.slice(0, 3).map(t => '<li class="row"><span class="row-t"><b>' + esc(t.last.body) + '</b><small>' + esc(t.label) + ', ' + esc(t.who) + '</small></span><button class="btn btn-sm" data-reply="' + t.id + '">답장</button></li>').join('') + '</ul>' : '')
+  $('home-body').innerHTML = '<div class="tiles">' + (me.admin ? tile('staff', staff.filter(s => s.is_teacher).length, '등록된 선생님') : tile('manage', me.own.length, '내 과목')) + tile('tasks', coming.length, '예정된 수행평가') + tile('requests', fresh, '확인할 민원') + tile('talk', got.length, '읽지 않은 문의') + '</div>'
+    + (got.length ? '<h3>답할 문의</h3><ul class="rows">' + got.slice(0, 3).map(t => '<li class="row"><span class="row-t"><b>' + esc(t.last.body) + '</b><small>' + esc(t.label) + ', ' + esc(t.who) + '</small></span><button class="btn btn-sm" data-reply="' + t.id + '">답장</button></li>').join('') + '</ul>' : '')
     + (wait.length ? '<h3>확인할 민원</h3><ul class="rows">' + wait.map(q => '<li class="row"><span class="row-t"><b>' + esc(q.message) + '</b><small>익명, ' + dayOnly(q.created_on) + '</small></span><button class="btn btn-sm" data-do="req-set" data-st="seen" data-id="' + q.id + '">요청 확인으로 변경</button></li>').join('') + '</ul>' : '')
     + (me.teacher ? '<h3>내 과목 일정</h3>' + (own.length ? '<ul class="rows">' + own.map(row).join('') + '</ul>' : '<div class="empty-box">예정된 일정이 없습니다.</div>') : '');
 }
@@ -707,9 +715,9 @@ async function gcStart(session) {
   } catch (e) { if (asked) toast(errText(e)); await refresh(); }
 }
 
-// ===== 연락 =====
+// ===== 문의 =====
 // 누가 무엇을 볼 수 있는지는 서버 함수(sp_talk_*)가 정한다. 화면은 받은 것만 그린다.
-let talks = [], helped = [], tcur = null, tview = 'mine', talkTag = '', talkSeq = 0, asking = null, shown = { id:null, last:0 };
+let talks = [], helped = [], tcur = null, tview = 'mine', talkTag = '', talkSeq = 0, shown = { id:null, last:0 };
 const drafts = new Map(), lines = new Map(), TO = { teacher:'담당 선생님', helper:'일정 도우미', admin:'관리자' };
 const roleIn = t => asStudent && t.role !== 'asker' ? null : t.role;                    // 학생 화면 미리 보기에서는 답하는 쪽 대화를 숨긴다
 const myTalk = t => !!roleIn(t) && (t.role !== 'admin' || t.to === 'admin');            // 관리자는 모든 공개 질문에 답할 수 있지만 알림은 자기 앞으로 온 것만 받는다
@@ -731,7 +739,7 @@ async function loadLines() {
   const r = await run(sb.rpc('sp_talk_open', { p_thread:id })); if (!me || !r || r.at(-1).n < lastLine(id)) return;
   lines.set(id, r); if (tcur === id) renderTalk();
 }
-let talkTick = 0;       // 연락 페이지에서는 5초마다, 다른 페이지에서는 1분마다 새 글을 확인한다
+let talkTick = 0;       // 문의 페이지에서는 5초마다, 다른 페이지에서는 1분마다 새 글을 확인한다
 setInterval(() => { talkTick++; if (me && !document.hidden && !$('app').hidden && (place === 'talk' || talkTick % 12 === 0)) loadTalk(); }, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && me && place === 'talk') loadTalk(); });
 
@@ -739,20 +747,28 @@ const msgTime = m => m.at ? whenText(m.at) : dayOnly(m.day);
 // 답하는 사람이 적은 주소만 누를 수 있게 한다. 익명 질문의 주소는 글자로만 보인다.
 const msgBody = m => m.role === 'asker' ? esc(m.body) : m.body.split(/(https?:\/\/[^\s<>"'ㄱ-힣]*[^\s<>"'ㄱ-힣.,!?)])/).map((x, i) => i % 2 ? '<a href="' + esc(x) + '" target="_blank" rel="noopener noreferrer">' + esc(x) + '</a>' : esc(x)).join('');
 const msgItem = (m, isNew) => '<li class="msg' + (m.me ? ' me' : '') + (isNew ? ' in' : '') + '"><span class="msg-by">' + esc(m.me ? '나' : m.name) + '</span><p>' + msgBody(m) + '</p><time>' + esc(msgTime(m)) + '</time></li>';
+// 진행 상태: 묻는 쪽과 답하는 쪽에서 부르는 말이 다르다
+const answerer = t => !!roleIn(t) && t.role !== 'asker';
+const needsMe = t => answerer(t) && myTalk(t) && t.wait && !t.done;
+const talkState = t => t.done ? ['ok', '해결'] : t.wait ? ['wait', needsMe(t) ? '답변 필요' : '답변 대기'] : ['re', '답변함'];
+const inTalk = t => tview === 'open' ? t.public : tview === 'wait' ? needsMe(t) : myTalk(t);
+const TITLE = document.title;
 function renderTalk() {
   if (!me) return;
-  const n = unreadTalks().length, list = talks.filter(tview === 'open' ? t => t.public : myTalk), staffSide = isStaff();
-  $('talk-n').textContent = n || ''; $('talk-n').hidden = !n; $('nav-talk').setAttribute('aria-label', n ? '연락, 읽지 않은 대화 ' + n + '개' : '연락');
-  $('talk-sub').textContent = staffSide ? '받은 문의에 답하고, 공개 질문에 답을 남깁니다.' : me.helper.length ? '받은 문의에 답하고, 담당 선생님과 관리자에게 직접 물어봅니다.' : '수행평가에 대해 담당 선생님, 일정 도우미, 관리자에게 직접 물어봅니다.';
-  $('t-admin').hidden = full.admin && !asStudent;
+  const n = unreadTalks().length, waits = talks.filter(needsMe).length, answers = isStaff() || me.helper.length > 0; if (tview === 'wait' && !answers) tview = 'mine';
+  const list = talks.filter(inTalk), staffSide = isStaff(); document.title = (n ? '(' + n + ') ' : '') + TITLE;
+  const waitBtn = document.querySelector('[data-talk=wait]'); waitBtn.hidden = !answers; waitBtn.textContent = '답변 필요' + (waits ? ' ' + waits : ''); document.querySelector('[data-talk=mine]').textContent = staffSide ? '전체 문의' : '내 문의';
+  $('talk-n').textContent = n || ''; $('talk-n').hidden = !n; $('nav-talk').setAttribute('aria-label', n ? '문의, 읽지 않은 대화 ' + n + '개' : '문의');
+  $('talk-sub').textContent = staffSide ? '받은 문의에 답하고, 공개 질문에 답을 남깁니다.' : me.helper.length ? '받은 문의에 답하고, 담당 선생님과 관리자에게 직접 물어봅니다.' : '수행평가나 사이트 이용에 대해 담당 선생님, 일정 도우미, 관리자에게 직접 물어봅니다.';
+  $('t-new').hidden = !askable().length;
   document.querySelectorAll('[data-talk]').forEach(b => { const on = b.dataset.talk === tview; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
   const keep = document.activeElement?.dataset?.thread;
   $('t-list').innerHTML = list.map(t => { const m = t.last, isNew = t.unread && myTalk(t);
-    return '<li><button data-thread="' + t.id + '"' + (t.id === tcur ? ' aria-current="true"' : '') + '><b>' + esc(t.label) + '</b><small>' + (isNew ? '<span class="new">새 글</span>' : '') + esc((m.me ? '나' : m.name) + ': ' + m.body.replace(/\s+/g, ' ')) + '</small></button></li>'; }).join('');
+    return '<li><button data-thread="' + t.id + '"' + (t.id === tcur ? ' aria-current="true"' : '') + '><span class="st st-' + talkState(t)[0] + '">' + talkState(t)[1] + '</span><b>' + esc(t.label) + '</b><small>' + (isNew ? '<span class="new">새 글</span>' : '') + esc((m.me ? '나' : m.name) + ': ' + m.body.replace(/\s+/g, ' ')) + '</small></button></li>'; }).join('');
   if (keep) $('t-list').querySelector('[data-thread="' + keep + '"]')?.focus({ preventScroll:true });
   const t = talks.find(x => x.id === tcur && (x.public || roleIn(x)));
-  $('chat').hidden = !t; $('t-none').hidden = !!t;
-  $('t-none').textContent = list.length ? '대화를 고르면 여기에 표시됩니다.' : tview === 'open' ? '아직 공개 질문이 없습니다.' : staffSide ? '받은 문의가 없습니다.' : '아직 대화가 없습니다. 수행평가 카드에서 문의하기를 누르면 시작됩니다.';
+  $('chat').hidden = !t; $('t-help').hidden = !!t;
+  $('t-none').textContent = list.length ? '대화를 고르면 여기에 표시됩니다.' : tview === 'open' ? '아직 공개 질문이 없습니다.' : tview === 'wait' ? '답변할 문의가 없습니다.' : staffSide ? '받은 문의가 없습니다. 학생이 문의를 보내면 여기에 표시됩니다.' + (askable().length ? '' : ' 관리자 계정은 문의를 받는 쪽이라 새 문의를 쓰지 않습니다. 학생에게 보이는 모습은 첫 화면의 학생 화면 미리 보기에서 확인하세요.') : "아직 문의가 없습니다. '새 문의'를 누르거나 수행평가 카드에서 '문의하기'를 누르세요.";
   if (!t) { shown = { id:null, last:0 }; return; }
   const r = roleIn(t), all = lines.get(t.id) || [], last = lastLine(t.id), same = shown.id === t.id, box = $('c-msgs'), first = !same || !shown.last, end = first || atEnd;
   $('c-title').textContent = t.label;
@@ -760,7 +776,7 @@ function renderTalk() {
   // 새 글만 덧붙인다. 전체를 다시 그리면 화면 읽기 프로그램이 처음부터 다시 읽는다.
   if (first) box.innerHTML = all.map(m => msgItem(m)).join(''); else if (last > shown.last) box.insertAdjacentHTML('beforeend', all.filter(m => m.n > shown.last).map(m => msgItem(m, true)).join(''));
   if (end) box.scrollTop = box.scrollHeight;
-  $('c-form').hidden = !r; $('c-no').hidden = !!r; $('c-del').hidden = !((r === 'asker' && !t.answered) || (t.public && (r === 'teacher' || r === 'admin')));
+  $('c-form').hidden = !r; $('c-no').hidden = !!r; $('c-done').hidden = !r; $('c-done').textContent = t.done ? '다시 열기' : '해결로 표시'; $('c-del').hidden = !((r === 'asker' && !t.answered) || (t.public && (r === 'teacher' || r === 'admin')));
   if (!same) { $('c-text').value = drafts.get(t.id) || ''; growMsg(); }
   shown = { id:t.id, last };
   if (t.unread && r && last >= t.last.n && place === 'talk' && !document.hidden) { t.unread = false; run(sb.rpc('sp_talk_read', { p_thread:t.id, p_n:last })).then(renderTalk, () => {}); }
@@ -772,7 +788,7 @@ new ResizeObserver(() => { if (atEnd) $('c-msgs').scrollTop = $('c-msgs').scroll
 function growMsg() { const x = $('c-text'); x.style.height = 'auto'; x.style.height = Math.min(160, x.scrollHeight + 2) + 'px'; }
 function pickTalk(id) { tcur = id; renderTalk(); loadLines().catch(x => toast(errText(x))); if (innerWidth <= 980) $('chat').scrollIntoView({ block:'start' }); }
 $('t-list').onclick = e => { const b = e.target.closest('[data-thread]'); if (b) morph('list', () => tag(b.querySelector('b'), 'pick'), () => pickTalk(b.dataset.thread), () => tag($('c-title'), 'pick')); };
-document.querySelectorAll('[data-talk]').forEach(b => b.onclick = () => { tview = b.dataset.talk; const t = talks.find(x => x.id === tcur); if (t && !(tview === 'open' ? t.public : myTalk(t))) tcur = null; renderTalk(); });
+document.querySelectorAll('[data-talk]').forEach(b => b.onclick = () => { tview = b.dataset.talk; const t = talks.find(x => x.id === tcur); if (t && !inTalk(t)) tcur = null; renderTalk(); });
 $('c-text').oninput = e => { drafts.set(tcur, e.target.value); growMsg(); };
 $('c-text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover:hover)').matches) { e.preventDefault(); $('c-form').requestSubmit(); } };
 $('c-form').onsubmit = async e => {
@@ -780,36 +796,61 @@ $('c-form').onsubmit = async e => {
   try { await run(sb.rpc('sp_talk_say', { p_thread:id, p_body:body })); if (drafts.get(id)?.trim() === body) drafts.delete(id); if (tcur === id && $('c-text').value.trim() === body) { $('c-text').value = ''; growMsg(); } await loadTalk(); $('c-msgs').scrollTop = $('c-msgs').scrollHeight; }
   catch (x) { toast(errText(x)); } finally { b.disabled = false; $('c-text').focus({ preventScroll:true }); }
 };
+$('c-done').onclick = async e => { const b = e.currentTarget, t = talks.find(x => x.id === tcur); if (!t || b.disabled) return; const done = !t.done; b.disabled = true; try { await run(sb.rpc('sp_talk_done', { p_thread:t.id, p_done:done })); await loadTalk(); toast(done ? '해결로 표시했습니다' : '문의를 다시 열었습니다'); } catch (x) { toast(errText(x)); } finally { b.disabled = false; } };
 $('c-del').onclick = () => { const id = tcur; ask('이 문의를 삭제할까요? 되돌릴 수 없습니다.', '문의 삭제', async () => { try { await run(sb.rpc('sp_talk_delete', { p_thread:id })); lines.delete(id); if (tcur === id) tcur = null; await loadTalk(); toast('문의를 삭제했습니다'); } catch (x) { toast(errText(x)); } }); };
 
-// 문의하기 창
-const askBtn = a => a.gc || me.own.includes(a.subject_id) ? '' : '<button class="btn btn-sm" data-ask="' + a.id + '">문의하기</button>';
+// 문의하기 창. 무엇에 대한 문의인지에 따라 받는 사람이 정해진다: a:수행평가, s:과목 전체, site:사이트 이용(관리자에게)
+const asks = new Map(); let askKey = '';      // 보내기 전에 창을 닫아도 쓰던 글을 남겨 둔다
+const askAdmin = () => !full.admin || asStudent;
+const notMine = id => !me.own.includes(id);
+const bare = n => n.replace(/[\s\dⅠⅡ]/g, '');
+const askSubjects = () => subjects.filter(s => !s.id.startsWith('gc-') && notMine(s.id));
+const askable = () => [...items.filter(a => !a.gc && notMine(a.subject_id) && new Date(a.due_at) >= Date.now()).map(a => ['a:' + a.id, subj(a.subject_id).name + ', ' + a.title]),
+  ...askSubjects().map(s => ['s:' + s.id, s.name + ' 과목 (' + s.grade + '학년, ' + s.teacher_name + ' 선생님)']), ...(askAdmin() ? [['site', '사이트 이용']] : [])];
+const askBtn = a => a.gc ? (isOwn(a) || !askable().length ? '' : '<button class="btn btn-sm" data-ask="' + a.id + '">문의하기</button>') : notMine(a.subject_id) ? '<button class="btn btn-sm" data-ask="' + a.id + '">문의하기</button>' : '';
 const askWho = () => { const to = $('ask-to').value; $('ask-who').textContent = (to === 'teacher' ? '나와 담당 선생님만' : to === 'helper' ? '나, 일정 도우미, 담당 선생님만' : '나와 관리자만') + ' 봅니다. 내 학교 아이디가 표시됩니다.'; };
 $('ask-to').onchange = askWho;
+function askAbout() {
+  const v = $('ask-about').value, sid = v[0] === 'a' ? items.find(a => a.id === v.slice(2))?.subject_id : v.startsWith('s:') ? v.slice(2) : '', to = [];
+  if (sid) { to.push(['teacher', '담당 선생님 (' + subj(sid).teacher_name + ')']); if (helped.includes(sid) && !me.helper.includes(sid)) to.push(['helper', '일정 도우미']); }
+  if (v && askAdmin()) to.push(['admin', '관리자']);
+  $('ask-to').innerHTML = to.map(([k, x]) => '<option value="' + k + '">' + esc(x) + '</option>').join('');
+  $('ask-title-f').hidden = !v || v[0] === 'a'; $('ask-to-f').hidden = $('ask-open').hidden = !v; askWho();
+}
+$('ask-about').onchange = askAbout;
+for (const k of ['ask-text', 'ask-topic']) $(k).oninput = () => asks.set(askKey, { text:$('ask-text').value, topic:$('ask-topic').value });
 document.addEventListener('click', e => {
   const q = e.target.closest('[data-open-q]'); if (q) { const t = talks.find(x => x.public && x.assessment_id === q.dataset.openQ); tview = 'open'; tcur = t?.id || null; return go('#talk', q); }
   const b = e.target.closest('[data-ask]'); if (!b) return;
-  const a = asking = items.find(x => x.id === b.dataset.ask) || null, s = a && subj(a.subject_id), to = [];
-  if (a) { to.push(['teacher', '담당 선생님 (' + s.teacher_name + ')']); if (helped.includes(a.subject_id) && !me.helper.includes(a.subject_id)) to.push(['helper', '일정 도우미']); }
-  if (!full.admin || asStudent) to.push(['admin', '관리자']);
-  $('ask-what').textContent = a ? s.name + ', ' + a.title : '사이트 이용에 대한 문의'; $('ask-to').innerHTML = to.map(([k, t]) => '<option value="' + k + '">' + esc(t) + '</option>').join('');
-  $('ask-open').hidden = !a; $('ask-form').querySelector('[value=""]').checked = true; $('ask-text').value = ''; $('ask-err').hidden = true; askWho(); open('modal-ask');
+  const a = items.find(x => x.id === b.dataset.ask), opts = askable(); let pick = '', topic = '';
+  if (a?.gc) {      // 클래스룸 과제: 같은 이름의 과목이 하나 등록되어 있으면 그 선생님에게, 아니면 관리자에게
+    const same = askSubjects().filter(s => bare(s.name) === bare(subj(a.subject_id).name));
+    pick = same.length === 1 ? 's:' + same[0].id : askAdmin() ? 'site' : ''; topic = (pick === 'site' ? subj(a.subject_id).name + ' ' : '') + a.title;
+  } else if (a) { pick = 'a:' + a.id; if (!opts.some(o => o[0] === pick)) opts.unshift([pick, subj(a.subject_id).name + ', ' + a.title]); }
+  else if (opts.length === 1) pick = opts[0][0];
+  $('ask-gc').hidden = !a?.gc; $('ask-link').removeAttribute('href'); if (a?.link) $('ask-link').href = a.link;
+  $('ask-about').innerHTML = '<option value="">고르세요</option>' + opts.map(([k, x]) => '<option value="' + k + '">' + esc(x) + '</option>').join(''); $('ask-about').value = pick;
+  askKey = b.dataset.ask; const old = asks.get(askKey); $('ask-text').value = old?.text || ''; $('ask-topic').value = (old?.topic ?? topic).slice(0, 40);
+  $('ask-form').querySelector('[name=ask-open][value=""]').checked = true; $('ask-err').hidden = true; askAbout(); open('modal-ask');
 });
 $('ask-form').onsubmit = async e => {
-  e.preventDefault(); const b = $('ask-send'), body = $('ask-text').value.trim(), fail = m => { $('ask-err').textContent = m; $('ask-err').hidden = false; };
-  if (b.disabled) return; if (!body) return fail('내용을 입력하세요.'); b.disabled = true;
+  e.preventDefault(); const b = $('ask-send'), v = $('ask-about').value, topic = $('ask-topic').value.trim(), body = $('ask-text').value.trim(), fail = (m, el) => { $('ask-err').textContent = m; $('ask-err').hidden = false; el?.focus(); };
+  if (b.disabled) return; if (!v) return fail('무엇에 대한 문의인지 고르세요.', $('ask-about')); if (v[0] !== 'a' && !topic) return fail('제목을 입력하세요.', $('ask-topic')); if (!body) return fail('내용을 입력하세요.', $('ask-text')); b.disabled = true;
   try {
-    const id = await run(sb.rpc('sp_talk_start', { p_assessment:asking?.id || null, p_to:$('ask-to').value, p_public:!!asking && $('ask-form').querySelector(':checked[name=ask-open]').value === '1', p_body:body }));
-    closeNow(); tview = 'mine'; tcur = id; await loadTalk(); if (place === 'talk') renderTalk(); else go('#talk');
+    const id = await run(sb.rpc('sp_talk_start', { p_assessment:v[0] === 'a' ? v.slice(2) : null, p_subject:v.startsWith('s:') ? v.slice(2) : null, p_topic:v[0] === 'a' ? null : topic, p_to:$('ask-to').value, p_public:$('ask-form').querySelector(':checked[name=ask-open]').value === '1', p_body:body }));
+    asks.delete(askKey); closeNow(); tview = 'mine'; tcur = id; await loadTalk(); if (place === 'talk') renderTalk(); else go('#talk'); toast('문의를 보냈습니다. 답변이 오면 메뉴에 숫자로 알려 드립니다.');
   } catch (x) { fail(errText(x)); } finally { b.disabled = false; }
 };
 
 // ===== 일정 등록·수정 =====
+let draftNew = null;      // 새 일정을 쓰다가 창을 닫아도 제목과 안내를 남겨 둔다
+$('edit-form').oninput = () => { if (!editing) draftNew = { title:$('f-title').value, detail:$('f-detail').value }; };
 function openEdit(a) {
   editing = a || null; $('edit-title').textContent = a ? '일정 수정' : '일정 등록'; $('edit-err').hidden = true;
   $('f-subject').innerHTML = subjects.filter(s => canEdit(s.id)).map(s => '<option value="' + s.id + '">' + esc(s.name) + ' (' + s.grade + '학년)</option>').join('');
   if (a) $('f-subject').value = a.subject_id;
-  $('f-title').value = a?.title || ''; $('f-detail').value = a?.detail || ''; $('f-class').value = a?.class_no || ''; $('f-due').value = a ? kst(a.due_at).slice(0,16) : page && page >= todayKey() ? page + 'T09:00' : '';
+  const d = a ? null : draftNew;
+  $('f-title').value = a?.title || d?.title || ''; $('f-detail').value = a?.detail || d?.detail || ''; $('f-class').value = a?.class_no || ''; $('f-due').value = a ? kst(a.due_at).slice(0,16) : page && page >= todayKey() ? page + 'T09:00' : '';
   open('modal-edit');
 }
 $('add-btn').onclick = () => openEdit();
@@ -822,7 +863,7 @@ $('edit-form').onsubmit = async e => {
   btn.disabled = true;
   try {
     await change(editing ? sb.from('sp_assessments').update(row).eq('id', editing.id) : sb.from('sp_assessments').insert(row));
-    closeAll(); toast(editing ? '일정을 수정했습니다' : '일정을 등록했습니다'); await refresh();
+    if (!editing) draftNew = null; closeAll(); toast(editing ? '일정을 수정했습니다' : '일정을 등록했습니다'); await refresh();
   } catch (err) { fail(errText(err)); } finally { btn.disabled = false; }
 };
 
@@ -834,6 +875,8 @@ document.addEventListener('click', e => {
   if (b.dataset.do === 'subject-del') { const n = items.filter(x => x.subject_id === id).length; ask(subj(id).name + ' 과목을 삭제할까요? 등록된 일정 ' + n + '개와 도우미 지정, 이 과목으로 주고받은 문의도 함께 삭제됩니다.', '과목 삭제', () => act(b, () => change(sb.from('sp_subjects').delete().eq('id', id)), '과목을 삭제했습니다')); }
   if (b.dataset.do === 'helper-del') act(b, () => change(sb.from('sp_helpers').delete().eq('id', id)), '도우미를 해제했습니다');
   if (b.dataset.do === 'req-set') act(b, () => change(sb.from('sp_requests').update({ status: b.dataset.st }).eq('id', id)), '진행 상황을 바꿨습니다');
+  if (b.dataset.do === 'req-cancel') ask('이 민원을 취소할까요? 쓴 글이 삭제되고 되돌릴 수 없습니다.', '민원 취소', () => act(b, () => run(sb.rpc('sp_request_cancel', { p_id:id })), '민원을 취소했습니다'));
+  if (b.dataset.do === 'req-reply') { const q = reqs.find(x => x.id === id); answering = id; $('answer-what').textContent = q.message; $('answer-text').value = answers.get(id) ?? q.reply; open('modal-answer'); }
   if (b.dataset.do === 'req-del') ask('이 민원을 삭제할까요?', '글 삭제', () => act(b, () => change(sb.from('sp_requests').delete().eq('id', id)), '민원을 삭제했습니다'));
   if (b.dataset.do === 'staff-del') ask(id + ' 선생님을 명단에서 삭제할까요?', '선생님 삭제', () => act(b, () => run(sb.from('sp_staff').delete().eq('email', id)), '선생님을 삭제했습니다'));
 });
@@ -869,7 +912,7 @@ async function checkNew() {
   let v; try { v = (await import('./version.js?t=' + Date.now())).default; } catch { return; }
   if (v === VERSION || sessionStorage.getItem('sp-new') === v) return;
   await flush();
-  if (dirty() || document.querySelector('.modal-overlay.active') || document.activeElement?.matches('textarea,input:not([type=checkbox]):not([type=radio])') || $('req-text').value.trim() || [...drafts.values()].some(x => x.trim())) return toast('새 버전이 나왔습니다. 쓰던 내용을 마치고 새로고침하세요.');
+  if (dirty() || document.querySelector('.modal-overlay.active') || document.activeElement?.matches('textarea,input:not([type=checkbox]):not([type=radio])') || $('req-text').value.trim() || [...drafts.values(), ...answers.values(), ...[...asks.values()].map(x => x.text)].some(x => x.trim()) || draftNew?.title) return toast('새 버전이 나왔습니다. 쓰던 내용을 마치고 새로고침하세요.');
   sessionStorage.setItem('sp-new', v); location.reload();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNew(); });

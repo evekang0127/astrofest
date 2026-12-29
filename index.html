@@ -20,7 +20,7 @@
 <meta property="og:url" content="https://suhaeng-alimi.pages.dev/">
 <meta property="og:image" content="https://suhaeng-alimi.pages.dev/icons/emblem-256.png">
 <script src="theme.js?v=ba7cbb7d79"></script>
-<link rel="stylesheet" href="style.css?v=ace3949ee0">
+<link rel="stylesheet" href="style.css?v=c81113b6aa">
 </head>
 <body>
 <!-- 자동 로그인 중에는 로그인 화면 대신 이것이 잠깐 보인다 -->
@@ -37,7 +37,7 @@
       <tbody>
         <tr><th scope="row">로그인할 때</th><td data-l="항목">구글 계정의 이메일, 이름, 프로필 사진 주소, 계정 고유번호</td><td data-l="목적">학교 계정인지 확인하고 학생과 선생님의 권한을 구분</td><td data-l="보관">삭제를 요청하거나 서비스가 끝날 때까지</td></tr>
         <tr><th scope="row">접속할 때</th><td data-l="항목">접속 시각, 로그인과 로그아웃, 기기와 브라우저 종류. <b>선생님과 관리자가 볼 수 있습니다.</b></td><td data-l="목적">계정 도용 확인과 안전한 운영</td><td data-l="보관">90일</td></tr>
-        <tr><th scope="row">기능을 쓸 때</th><td data-l="항목">고른 학년과 반, 진행 상황, 노트와 파일, 민원, 연락, 올리거나 고친 일정</td><td data-l="목적">그 기능을 보여 주고 다른 기기에서도 이어 쓰기</td><td data-l="보관">직접 지우거나 삭제를 요청할 때까지. 일정과 민원의 변경 기록은 180일</td></tr>
+        <tr><th scope="row">기능을 쓸 때</th><td data-l="항목">고른 학년과 반, 진행 상황, 노트와 파일, 민원, 문의, 올리거나 고친 일정</td><td data-l="목적">그 기능을 보여 주고 다른 기기에서도 이어 쓰기</td><td data-l="보관">직접 지우거나 삭제를 요청할 때까지. 일정과 민원의 변경 기록은 180일</td></tr>
         <tr><th scope="row">클래스룸을 연결할 때만</th><td data-l="항목">수업 이름, 과제, 제출 여부, 연결 정보</td><td data-l="목적">내 달력에 과제 표시. 나만 볼 수 있습니다.</td><td data-l="보관">연결을 끊을 때까지</td></tr>
       </tbody>
     </table>
@@ -85,7 +85,7 @@
       <a href="#schedule" data-nav>일정</a>
       <a href="#tasks" data-nav>수행평가</a>
       <a href="#requests" data-nav>민원</a>
-      <a href="#talk" data-nav id="nav-talk">연락<i class="dot" id="talk-n" hidden></i></a>
+      <a href="#talk" data-nav id="nav-talk">문의<i class="dot" id="talk-n" hidden></i></a>
       <a href="#manage" data-nav data-role="teacher" id="nav-manage" hidden>내 과목</a>
       <a href="#staff" data-nav data-role="admin" id="nav-staff" hidden>선생님 관리</a>
       <a href="#logins" data-nav data-role="staff" id="nav-logins" hidden>로그인 기록</a>
@@ -168,6 +168,7 @@
       <div class="filters">
         <button class="fbtn active" data-view="next">예정</button>
         <button class="fbtn" data-view="past">지난 일정</button>
+        <select id="see-list" aria-label="반 일정과 내 일정 골라 보기" hidden><option value="all">반과 내 일정</option><option value="class">반 일정</option><option value="own">내 일정</option></select>
         <input type="search" placeholder="과목이나 제목 검색" aria-label="과목이나 제목 검색" class="search" id="search">
       </div>
     </div>
@@ -247,21 +248,29 @@
   </div>
 </section>
 
-<!-- 연락: 수행평가에 대해 담당 선생님, 일정 도우미, 관리자와 주고받는다 -->
+<!-- 문의: 수행평가에 대해 담당 선생님, 일정 도우미, 관리자와 주고받는다 -->
 <section id="talk" data-on="talk" aria-labelledby="talk-title">
   <div class="phead pale"><div class="wrap">
-    <div><h1 id="talk-title" tabindex="-1">연락</h1><p id="talk-sub"></p></div>
+    <div><h1 id="talk-title" tabindex="-1">문의</h1><p id="talk-sub"></p></div>
     <svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg>
   </div></div>
   <div class="wrap talk">
     <div class="side">
-      <div class="seg" role="group" aria-label="골라 보기"><button class="fbtn active" data-talk="mine" aria-pressed="true">내 대화</button><button class="fbtn" data-talk="open" aria-pressed="false">공개 질문</button></div>
+      <button class="btn btn-primary" id="t-new" data-ask="">새 문의</button>
+      <div class="seg" role="group" aria-label="골라 보기"><button class="fbtn active" data-talk="mine" aria-pressed="true">내 문의</button><button class="fbtn" data-talk="wait" aria-pressed="false" hidden>답변 필요</button><button class="fbtn" data-talk="open" aria-pressed="false">공개 질문</button></div>
       <ul class="picks" id="t-list"></ul>
-      <button class="btn btn-sm" id="t-admin" data-ask="">관리자에게 문의</button>
     </div>
-    <div class="empty-box" id="t-none"></div>
+    <div class="t-help" id="t-help">
+      <p class="empty-box" id="t-none"></p>
+      <h2>자주 묻는 질문</h2>
+      <details><summary>문의와 민원은 무엇이 다른가요?</summary><p>문의는 답이 필요한 질문을 담당 선생님, 일정 도우미, 관리자에게 직접 보내는 곳입니다. 민원은 학교나 이 사이트에 바라는 점을 익명으로 남기는 곳이고, 로그인한 사람 모두가 볼 수 있습니다.</p></details>
+      <details><summary>내 문의는 누가 보나요?</summary><p>비공개 문의는 나와 받는 사람만 봅니다. 일정 도우미에게 보낸 문의는 담당 선생님도 봅니다. 공개 질문은 로그인한 사람 모두가 보고, 내 이름은 익명으로 표시됩니다.</p></details>
+      <details><summary>수행평가 일정이 보이지 않아요</summary><p>일정 페이지에서 학년과 반을 '전체'로 바꿔 보세요. 그래도 없으면 담당 선생님이 아직 올리지 않은 일정입니다.</p></details>
+      <details><summary>구글 클래스룸 과제도 볼 수 있나요?</summary><p>내 프로필의 설정에서 구글 클래스룸을 연결하면 기한이 있는 과제를 가져옵니다. 가져온 과제는 나만 볼 수 있습니다.</p></details>
+      <details><summary>선생님이나 일정 도우미로 등록하고 싶어요</summary><p>선생님은 '새 문의'에서 '사이트 이용'을 골라 관리자에게 알려 주세요. 일정 도우미는 과목 담당 선생님이 지정합니다.</p></details>
+    </div>
     <div class="chat" id="chat" hidden>
-      <div class="chat-head"><div><h2 id="c-title"></h2><p id="c-sub"></p></div><button class="btn btn-sm btn-danger" id="c-del" hidden>문의 삭제</button></div>
+      <div class="chat-head"><div><h2 id="c-title"></h2><p id="c-sub"></p></div><div class="chat-ops"><button class="btn btn-sm" id="c-done" hidden></button><button class="btn btn-sm btn-danger" id="c-del" hidden>문의 삭제</button></div></div>
       <ol class="msgs" id="c-msgs" aria-live="polite" tabindex="0" aria-label="대화 내용"></ol>
       <form id="c-form"><textarea id="c-text" maxlength="1000" rows="1" placeholder="메시지 입력" aria-label="메시지"></textarea><button class="btn btn-primary" id="c-send">보내기</button></form>
       <p class="hint" id="c-no" hidden>공개 질문에는 담당 선생님, 일정 도우미, 관리자가 답합니다.</p>
@@ -343,7 +352,7 @@
   <a href="#schedule" data-nav><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg>일정</a>
   <a href="#tasks" data-nav><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>수행평가</a>
   <a href="#requests" data-nav><svg class="ico" aria-hidden="true"><use href="#i-talk"/></svg>민원</a>
-  <a href="#talk" data-nav><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg>연락</a>
+  <a href="#talk" data-nav><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg>문의</a>
   <a href="#profile" data-nav id="quick-profile"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>프로필</a>
   <button id="to-top"><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg>위로</button>
 </nav>
@@ -376,17 +385,30 @@
     <div class="a"><button class="btn btn-sm" data-close>취소</button><button class="btn btn-sm btn-danger" id="confirm-yes"></button></div>
   </div>
 </div>
+<!-- 민원 답변 창 -->
+<div class="modal-overlay" id="modal-answer">
+  <form class="modal" id="answer-form" role="dialog" aria-modal="true" aria-labelledby="answer-title">
+    <button type="button" class="close" data-close aria-label="닫기">×</button>
+    <h3 id="answer-title">민원 답변</h3>
+    <p class="ask-what" id="answer-what"></p>
+    <div class="f"><label for="answer-text">답변 (로그인한 사람 모두가 봅니다)</label><textarea id="answer-text" maxlength="500"></textarea></div>
+    <div class="a"><button type="button" class="btn btn-sm" data-close>취소</button><button class="btn btn-primary btn-sm">저장</button></div>
+  </form>
+</div>
+
 <!-- 문의하기 창 -->
 <div class="modal-overlay" id="modal-ask">
   <form class="modal" id="ask-form" role="dialog" aria-modal="true" aria-labelledby="ask-title">
     <button type="button" class="close" data-close aria-label="닫기">×</button>
     <h3 id="ask-title">문의하기</h3>
-    <p class="ask-what" id="ask-what"></p>
+    <p class="ask-what" id="ask-gc" hidden>클래스룸에서 가져온 과제입니다. 담당 선생님께는 <a id="ask-link" target="_blank" rel="noopener noreferrer">클래스룸</a>의 비공개 댓글로 물어볼 수 있습니다.</p>
     <div class="err" id="ask-err" role="alert" hidden></div>
-    <div class="f"><label for="ask-to">받는 사람</label><select id="ask-to"></select></div>
-    <fieldset class="f pick" id="ask-open"><legend>공개 여부</legend>
+    <div class="f"><label for="ask-about">무엇에 대한 문의인가요?</label><select id="ask-about" required></select></div>
+    <div class="ask-2"><div class="f" id="ask-title-f"><label for="ask-topic">제목</label><input id="ask-topic" maxlength="40" placeholder="예: 평가 기준이 궁금해요"></div>
+    <div class="f" id="ask-to-f"><label for="ask-to">받는 사람</label><select id="ask-to"></select></div></div>
+    <fieldset class="f pick" id="ask-open"><legend>공개 여부</legend><div class="pick-2">
       <label><input type="radio" name="ask-open" value="" checked><span><b>비공개</b><small id="ask-who"></small></span></label>
-      <label><input type="radio" name="ask-open" value="1"><span><b>공개</b><small>로그인한 모두가 질문과 답을 봅니다. 내 이름은 익명으로 표시됩니다.</small></span></label>
+      <label><input type="radio" name="ask-open" value="1"><span><b>공개</b><small>로그인한 모두가 질문과 답을 봅니다. 내 이름은 익명으로 표시됩니다.</small></span></label></div>
     </fieldset>
     <div class="f"><label for="ask-text">내용</label><textarea id="ask-text" maxlength="1000" required></textarea></div>
     <div class="a"><button type="button" class="btn btn-sm" data-close>취소</button><button class="btn btn-primary btn-sm" id="ask-send">보내기</button></div>
@@ -454,6 +476,6 @@
 <feDisplacementMap in="SourceGraphic" in2="hs" scale=".16" xChannelSelector="R" yChannelSelector="G" result="one"/><feDisplacementMap in="one" in2="vs" scale=".16" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 
 <script src="vendor/supabase-2.121.0.js" defer></script>
-<script type="module" src="app.js?v=399aff2d65"></script>
+<script type="module" src="app.js?v=2d8e031e43"></script>
 </body>
 </html>
