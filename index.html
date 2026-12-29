@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ASTROFEST 2026 — 우주 공학 축제</title>
+<title>수행평가 알리미</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -69,6 +69,9 @@ nav ul a { color:var(--text-mute); font-size:.88rem; font-weight:500; transition
 nav ul a:hover { color:var(--primary); }
 nav .actions { display:flex; gap:.4rem; align-items:center; }
 @media(max-width:768px){ nav ul{display:none;} }
+body { word-break:keep-all; overflow-wrap:break-word; }
+.btn { white-space:nowrap; }
+@media(max-width:480px){ nav .inner{padding:.75rem 1rem;} nav .brand span{display:none;} .hero h1{font-size:1.9rem;} }
 
 /* 히어로 */
 .hero { padding:3rem 1.5rem 2rem; position:relative; }
@@ -189,23 +192,79 @@ footer .bottom { max-width:var(--max); margin:1.5rem auto 0; padding-top:1rem; b
 /* 토스트 */
 .toast { position:fixed; bottom:2rem; left:50%; transform:translateX(-50%) translateY(100px); background:var(--surface-2); border:1px solid var(--primary); border-radius:var(--r); padding:.6rem 1.2rem; font-size:.85rem; z-index:2000; transition:transform .3s; }
 .toast.show { transform:translateX(-50%) translateY(0); }
+
+/* ===== 수행평가 알리미 ===== */
+[hidden] { display:none !important; }
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible { outline:2px solid var(--secondary); outline-offset:2px; }
+:root { --text-dim:#8291ad; }
+:root.light { --text-dim:#5f6b84; --secondary:#0e7490; --accent:#b45309; --success:#047857; }
+.gate { min-height:100vh; display:grid; place-items:center; padding:1.5rem; position:relative; z-index:1; }
+.gate-card { width:100%; max-width:400px; background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg); overflow:hidden; }
+.gate-card video { width:100%; height:190px; object-fit:cover; display:block; }
+.gate-card .in { padding:1.75rem; }
+.gate-card h1 { font-size:1.5rem; line-height:1.3; margin-bottom:.5rem; }
+.gate-card p { color:var(--text-mute); font-size:.9rem; margin-bottom:1.25rem; }
+.gate-card .btn { width:100%; justify-content:center; padding:.8rem; }
+.notice { font-size:.85rem; padding:.7rem .9rem; border-radius:var(--r); background:var(--accent-dim); color:var(--accent); margin-bottom:1rem; }
+.selects { display:flex; gap:.5rem; flex-wrap:wrap; }
+.selects select { background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:var(--r); padding:.45rem .7rem; font:inherit; font-size:.85rem; }
+.section-head.split { display:flex; justify-content:space-between; align-items:flex-end; gap:1rem; flex-wrap:wrap; }
+.card { cursor:default; display:flex; flex-direction:column; }
+.card .meta { display:flex; justify-content:space-between; align-items:center; gap:.5rem; margin-bottom:.6rem; }
+.card .badge { margin:0; }
+.card .when { font-size:.85rem; color:var(--text); font-weight:600; margin-bottom:.4rem; }
+.card p { white-space:pre-line; overflow-wrap:anywhere; }
+.card .by { font-size:.75rem; color:var(--text-dim); margin-top:.6rem; }
+.card .ops { display:flex; gap:.4rem; flex-wrap:wrap; margin-top:auto; padding-top:.9rem; }
+.dday { font-family:'JetBrains Mono',monospace; font-weight:700; font-size:.85rem; color:var(--text-mute); }
+.dday.soon { color:var(--accent); }
+.dday.today { color:var(--danger); }
+.card.past { opacity:.65; }
+.btn-danger { background:transparent; color:var(--danger); border:1px solid var(--border); }
+.btn[disabled] { opacity:.6; cursor:wait; }
+.empty-box { grid-column:1/-1; text-align:center; color:var(--text-mute); border:1px dashed var(--border); border-radius:var(--r-lg); padding:2.5rem 1rem; }
+.subject { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg); padding:1.25rem; }
+.subject h3 { font-size:1rem; display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
+.subject .sub { font-size:.8rem; color:var(--text-mute); margin:.8rem 0 .4rem; }
+.manage-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); gap:1rem; }
+.person { display:flex; justify-content:space-between; align-items:center; gap:.5rem; font-size:.85rem; padding:.35rem 0; overflow-wrap:anywhere; }
+.inline { display:flex; gap:.4rem; margin-top:.6rem; flex-wrap:wrap; }
+.inline input,.inline select { flex:1 1 130px; min-width:0; background:var(--bg-2); border:1px solid var(--border); border-radius:var(--r); padding:.5rem .7rem; color:var(--text); font:inherit; font-size:.85rem; }
+.modal .two { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; }
+.modal textarea { min-height:90px; resize:vertical; }
+nav .who { font-size:.8rem; color:var(--text-mute); }
+@media(max-width:600px){ nav .who{display:none;} .modal .f input,.modal .f select,.modal .f textarea,.inline input,.selects select { font-size:16px; } }
+@media(prefers-reduced-motion:reduce){ *{animation:none !important; transition:none !important;} html{scroll-behavior:auto;} }
 </style>
 </head>
 <body>
+<!-- 1. 로그인 전 화면 -->
+<main class="gate" id="gate">
+  <div class="gate-card">
+    <video autoplay muted loop playsinline aria-hidden="true"><source src="rocket-intro.mp4" type="video/mp4"></video>
+    <div class="in">
+      <h1>수행평가 알리미</h1>
+      <p>우리 학교 수행평가 일정을 한곳에서 확인하세요. 학교 계정으로 로그인해야 볼 수 있습니다.</p>
+      <div class="notice" id="gate-msg" role="alert" hidden></div>
+      <button class="btn btn-primary" id="login-btn" disabled>불러오는 중…</button>
+    </div>
+  </div>
+</main>
 
+<!-- 2. 로그인 후 화면 -->
+<div id="app" hidden>
 <nav>
   <div class="inner">
-    <div class="brand" onclick="scrollTo({top:0,behavior:'smooth'})"><div class="logo">A</div>ASTROFEST <span>2026</span></div>
+    <div class="brand"><div class="logo">D</div>수행평가 알리미</div>
     <ul>
-      <li><a onclick="scrollToId('home')">개요</a></li>
-      <li><a onclick="scrollToId('program')">프로그램</a></li>
-      <li><a onclick="scrollToId('timeline')">일정</a></li>
-      <li><a onclick="scrollToId('visitors')">방문</a></li>
+      <li><a href="#schedule">일정</a></li>
+      <li id="nav-manage" hidden><a href="#manage">내 과목</a></li>
+      <li id="nav-staff" hidden><a href="#staff">선생님 관리</a></li>
     </ul>
     <div class="actions">
-      <button class="btn btn-ghost btn-sm" onclick="toggleTheme()" id="theme-btn">☀</button>
-      <button class="btn btn-ghost btn-sm" onclick="openModal('inquiry')">문의</button>
-      <button class="btn btn-primary btn-sm" onclick="openModal('register')">등록</button>
+      <span class="who" id="who"></span>
+      <button class="btn btn-ghost btn-sm" id="theme-btn" aria-label="밝은 화면과 어두운 화면 바꾸기">☀</button>
+      <button class="btn btn-ghost btn-sm" id="logout-btn">로그아웃</button>
     </div>
   </div>
 </nav>
@@ -213,374 +272,276 @@ footer .bottom { max-width:var(--max); margin:1.5rem auto 0; padding-top:1rem; b
 <section class="hero" id="home">
   <div class="inner">
     <div>
-      <div class="tag"><span class="dot"></span>2026.10.03 — 10.05 · 나로우주센터</div>
-      <h1>발사대에서 궤도까지,<br><span class="gr">공학으로 우주를 연다</span></h1>
-      <p class="sub">추진·위성·기상·현지자원 — 네 가지 공학 분야를 직접 체험하는 우주 공학 축제.</p>
-      <div class="countdown" id="countdown">
+      <div class="tag"><span class="dot"></span><span id="hero-tag">다음 수행평가</span></div>
+      <h1 id="hero-title">불러오는 중…</h1>
+      <p class="sub" id="hero-sub"></p>
+      <div class="countdown" id="countdown" hidden>
         <div class="cd"><span class="cd-n" id="cd-d">0</span><span class="cd-l">일</span></div>
-        <div class="cd"><span class="cd-n" id="cd-h">0</span><span class="cd-l">시</span></div>
+        <div class="cd"><span class="cd-n" id="cd-h">0</span><span class="cd-l">시간</span></div>
         <div class="cd"><span class="cd-n" id="cd-m">0</span><span class="cd-l">분</span></div>
         <div class="cd"><span class="cd-n sec" id="cd-s">0</span><span class="cd-l">초</span></div>
       </div>
-      <div class="info">
-        <div><span class="lbl">장소</span> 나로우주센터</div>
-        <div><span class="lbl">상태</span> <span class="go">발사 준비 완료</span></div>
-      </div>
-      <div class="actions">
-        <a class="btn btn-primary" onclick="scrollToId('program')">프로그램 보기</a>
-        <button class="btn btn-ghost" onclick="openModal('register')">참가 신청</button>
+      <div class="selects">
+        <select id="my-grade" aria-label="학년"><option value="">전체 학년</option><option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option></select>
+        <select id="my-class" aria-label="반"></select>
       </div>
     </div>
-    <div class="visual">
-      <video autoplay muted loop playsinline>
-        <source src="rocket-intro.mp4" type="video/mp4">
-      </video>
-    </div>
+    <div class="visual"><video autoplay muted loop playsinline aria-hidden="true"><source src="rocket-intro.mp4" type="video/mp4"></video></div>
   </div>
 </section>
 
-<section id="program">
+<section id="schedule">
   <div class="section-inner">
-    <div class="section-head"><span class="label">프로그램</span><h2>네 가지 공학 분야 체험</h2></div>
-    <div class="filters" id="filters">
-      <button class="fbtn active" onclick="setFilter('all')">전체</button>
-      <button class="fbtn" onclick="setFilter('propulsion')">추진</button>
-      <button class="fbtn" onclick="setFilter('satellite')">위성</button>
-      <button class="fbtn" onclick="setFilter('weather')">기상</button>
-      <button class="fbtn" onclick="setFilter('isru')">현지자원</button>
-      <input type="text" placeholder="검색…" class="search" id="search" oninput="renderCards()">
+    <div class="section-head split"><h2>수행평가 일정</h2><button class="btn btn-primary" id="add-btn" hidden>일정 등록</button></div>
+    <div class="notice" id="soon" hidden></div>
+    <div class="filters">
+      <button class="fbtn active" data-view="next">다가오는 일정</button>
+      <button class="fbtn" data-view="past">지난 일정</button>
+      <input type="search" placeholder="과목·제목 검색" aria-label="과목이나 제목 검색" class="search" id="search">
     </div>
-    <div class="card-grid" id="card-grid"><div class="card"><h3>불러오는 중…</h3></div></div>
+    <div class="card-grid" id="cards"></div>
   </div>
 </section>
 
-<section id="timeline">
+<section id="manage" hidden>
   <div class="section-inner">
-    <div class="section-head"><span class="label">일정</span><h2>축제 3일 타임라인</h2></div>
-    <div class="timeline-scroll" id="timeline-scroll"></div>
+    <div class="section-head"><h2>내 과목과 일정 도우미</h2></div>
+    <form class="inline" id="subject-form" style="margin-bottom:1rem">
+      <input id="subject-name" maxlength="30" required placeholder="과목 이름 (예: 통합과학)" aria-label="과목 이름">
+      <select id="subject-grade" aria-label="학년"><option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option></select>
+      <button class="btn btn-primary btn-sm">과목 추가</button>
+    </form>
+    <div class="manage-grid" id="subjects"></div>
   </div>
 </section>
 
-<section id="visitors">
+<section id="staff" hidden>
   <div class="section-inner">
-    <div class="section-head"><span class="label">방문 현황</span><h2>실시간 방문자</h2></div>
-    <div class="stats">
-      <div class="stat"><div class="n" id="v-total">-</div><div class="l">총 방문</div></div>
-      <div class="stat"><div class="n" id="v-unique">-</div><div class="l">고유 방문자</div></div>
-      <div class="stat"><div class="n" id="v-today">-</div><div class="l">오늘</div></div>
-      <div class="stat live"><div class="n live-pulse" id="v-live">0</div><div class="l">실시간 접속</div></div>
+    <div class="section-head"><h2>선생님 관리</h2></div>
+    <div class="subject">
+      <div id="staff-list"></div>
+      <form class="inline" id="staff-form">
+        <input id="staff-name" maxlength="20" required placeholder="이름" aria-label="선생님 이름">
+        <input id="staff-email" type="email" required placeholder="학교 계정 이메일" aria-label="선생님 이메일">
+        <button class="btn btn-primary btn-sm">선생님 등록</button>
+      </form>
     </div>
   </div>
 </section>
 
-<section id="contact" style="text-align:center">
-  <div class="section-inner">
-    <div class="section-head" style="text-align:center"><span class="label">문의</span><h2>발사 카운트다운에 참여하세요</h2></div>
-    <p style="color:var(--text-mute);margin-bottom:1.2rem">점화에서 궤도 진입까지의 과정을 직접 확인한다.</p>
-    <div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap">
-      <button class="btn btn-primary" onclick="openModal('register')">등록하기</button>
-      <button class="btn btn-ghost" onclick="openModal('inquiry')">문의하기</button>
-    </div>
-  </div>
-</section>
-
-<footer>
-  <div class="inner">
-    <div class="col"><h4>ASTROFEST 2026</h4><p>우주 공학 축제 조직위원회<br>나로우주센터 · 061-000-0000<br>info@astrofest.kr</p></div>
-    <div class="col"><h4>바로가기</h4><ul><li><a onclick="scrollToId('home')">개요</a></li><li><a onclick="scrollToId('program')">프로그램</a></li><li><a onclick="scrollToId('timeline')">일정</a></li></ul></div>
-    <div class="col"><h4>관리</h4><ul><li><a onclick="openAdminLogin()">관리자</a></li></ul></div>
-  </div>
-  <div class="bottom">© 2026 ASTROFEST</div>
-</footer>
-
-<!-- 등록 모달 -->
-<div class="modal-overlay" id="modal-register">
-  <div class="modal">
-    <button class="close" onclick="closeModal('register')">×</button>
-    <div id="modal-register-body"></div>
-  </div>
-</div>
-<!-- 문의 모달 -->
-<div class="modal-overlay" id="modal-inquiry">
-  <div class="modal">
-    <button class="close" onclick="closeModal('inquiry')">×</button>
-    <div id="modal-inquiry-body"></div>
-  </div>
-</div>
-<!-- 관리자 로그인 -->
-<div class="modal-overlay" id="modal-admin">
-  <div class="modal" style="max-width:320px">
-    <button class="close" onclick="closeModal('admin')">×</button>
-    <h3>관리자 로그인</h3>
-    <div class="f"><label>비밀번호</label><input type="password" id="admin-pass" onkeydown="if(event.key==='Enter')adminLogin()"></div>
-    <div class="err" id="admin-err" style="display:none"></div>
-    <button class="btn btn-primary btn-sm" style="width:100%" onclick="adminLogin()">로그인</button>
-  </div>
-</div>
-<!-- 관리자 패널 -->
-<div class="admin-panel" id="admin-panel">
-  <div class="top">
-    <h2>관리자</h2>
-    <div style="display:flex;align-items:center;gap:.5rem">
-      <div class="tabs">
-        <button class="tb active" onclick="setTab('clicks')">통계</button>
-        <button class="tb" onclick="setTab('visitors')">방문자</button>
-        <button class="tb" onclick="setTab('regs')">신청</button>
-        <button class="tb" onclick="setTab('inqs')">문의</button>
-      </div>
-      <button class="btn btn-ghost btn-sm" onclick="closeAdmin()">나가기</button>
-    </div>
-  </div>
-  <div class="admin-body">
-    <div class="tab-content active" id="tc-clicks"><h3>클릭 통계</h3><div id="click-stats"></div></div>
-    <div class="tab-content" id="tc-visitors"><h3>방문자</h3><div id="visitor-list"></div></div>
-    <div class="tab-content" id="tc-regs"><h3>참가 신청</h3><div id="reg-list"></div></div>
-    <div class="tab-content" id="tc-inqs"><h3>문의</h3><div id="inq-list"></div></div>
-  </div>
+<footer><div class="bottom">수행평가 알리미 · 학생이 만든 서비스입니다. 최종 일정은 담당 선생님 안내를 기준으로 확인하세요.</div></footer>
 </div>
 
-<div class="toast" id="toast"></div>
+<!-- 일정 등록·수정 창 -->
+<div class="modal-overlay" id="modal-edit">
+  <form class="modal" id="edit-form" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+    <button type="button" class="close" data-close aria-label="닫기">×</button>
+    <h3 id="edit-title">일정 등록</h3>
+    <div class="err" id="edit-err" role="alert" hidden></div>
+    <div class="f"><label for="f-subject">과목</label><select id="f-subject" required></select></div>
+    <div class="f"><label for="f-title">수행평가 제목</label><input id="f-title" maxlength="60" required></div>
+    <div class="two">
+      <div class="f"><label for="f-due">날짜와 시간</label><input id="f-due" type="datetime-local" required></div>
+      <div class="f"><label for="f-class">대상</label><select id="f-class"></select></div>
+    </div>
+    <div class="f"><label for="f-detail">준비물·범위·평가 방법</label><textarea id="f-detail" maxlength="1000"></textarea></div>
+    <div class="a"><button type="button" class="btn btn-ghost btn-sm" data-close>취소</button><button class="btn btn-primary btn-sm" id="edit-save">저장</button></div>
+  </form>
+</div>
+<!-- 삭제 확인 창 -->
+<div class="modal-overlay" id="modal-confirm">
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-text">
+    <h3 id="confirm-text"></h3>
+    <div class="a"><button class="btn btn-ghost btn-sm" data-close>취소</button><button class="btn btn-danger btn-sm" id="confirm-yes"></button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
 
 <script type="module">
+// ===== 설정 =====
 const SB_URL = 'https://kqwpvdyitmvtthgfywvs.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtxd3B2ZHlpdG12dHRoZ2Z5d3ZzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE3OTUwMzUsImV4cCI6MjEwNzM3MTAzNX0.L6hjJ-l-Cl2Iud7A9ahHHpVWFbLFTap_ihAU-6Uon7o';
-const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtxd3B2ZHlpdG12dHRoZ2Z5d3ZzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE3OTUwMzUsImV4cCI6MjEwNzM3MTAzNX0.L6hjJ-l-Cl2Iud7A9ahHHpVWFbLFTap_ihAU-6Uon7o';   // 공개해도 되는 키. 권한은 supabase/schema.sql의 규칙이 막는다.
+const CLASS_COUNT = 12;     // 학년당 반 수
+const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm').catch(e => {
+  document.getElementById('login-btn').textContent = '불러오지 못했습니다. 새로고침하세요';
+  throw e;
+});
 const sb = createClient(SB_URL, SB_KEY);
-const API = 'https://astrofest-api.onrender.com/api';
 
-let programs = [];
-let filterTag = 'all';
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let me = null, subjects = [], items = [], helpers = [], staff = [], view = 'next', editing = null;
 
-// ===== 카운트다운 =====
-const target = new Date('2026-10-03T00:00:00+09:00').getTime();
-function tickCountdown() {
-  const d = target - Date.now();
-  if (d <= 0) return;
-  document.getElementById('cd-d').textContent = Math.floor(d/86400000);
-  document.getElementById('cd-h').textContent = Math.floor(d%86400000/3600000);
-  document.getElementById('cd-m').textContent = Math.floor(d%3600000/60000);
-  document.getElementById('cd-s').textContent = Math.floor(d%60000/1000);
+// ===== 날짜 (항상 한국 시간) =====
+const kst = iso => new Date(new Date(iso).getTime() + 9*3600e3).toISOString();      // 2027-03-02T09:00...
+const dayNo = iso => Math.floor((new Date(iso).getTime() + 9*3600e3) / 86400e3);
+const dday = iso => dayNo(iso) - dayNo(new Date().toISOString());
+const whenText = iso => new Intl.DateTimeFormat('ko-KR', { timeZone:'Asia/Seoul', month:'long', day:'numeric', weekday:'short', hour:'numeric', minute:'2-digit' }).format(new Date(iso));
+
+// ===== 공통 =====
+let toastTimer;
+function toast(msg) { $('toast').textContent = msg; $('toast').classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), 3000); }
+function errText(e) {
+  if (e.code === '42501') return '권한이 없습니다. 과목 담당 선생님께 확인하세요.';
+  if (e.code === 'domain') return '학교 계정 이메일만 도우미로 지정할 수 있습니다.';
+  if (e.code === '23505') return '이미 등록되어 있습니다.';
+  if (e.code === '23503') return '이 선생님의 과목이 남아 있어 삭제할 수 없습니다.';
+  return '처리하지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.';
 }
-tickCountdown();
-setInterval(tickCountdown, 1000);
-
-// ===== 테마 =====
-window.toggleTheme = function() {
-  document.documentElement.classList.toggle('light');
-  document.getElementById('theme-btn').textContent = document.documentElement.classList.contains('light') ? '☾' : '☀';
-};
-
-// ===== 스크롤 =====
-window.scrollToId = function(id) { document.getElementById(id).scrollIntoView({behavior:'smooth'}); };
-
-// ===== 모달 =====
-window.openModal = function(type) {
-  const body = document.getElementById('modal-' + type + '-body');
-  if (type === 'register') {
-    const opts = programs.map(p => '<option value="'+p.id+'">'+p.title+'</option>').join('');
-    body.innerHTML = '<h3>참가 신청</h3><div class="err" id="reg-err" style="display:none"></div><div class="f"><label>이름 *</label><input id="reg-name"></div><div class="f"><label>이메일 *</label><input type="email" id="reg-email"></div><div class="f"><label>전화번호</label><input id="reg-phone"></div><div class="f"><label>프로그램</label><select id="reg-prog"><option value="">전체</option>'+opts+'</select></div><div class="a"><button class="btn btn-ghost btn-sm" onclick="closeModal(\'register\')">취소</button><button class="btn btn-primary btn-sm" onclick="submitReg()">완료</button></div>';
-  } else {
-    body.innerHTML = '<h3>문의하기</h3><div class="err" id="inq-err" style="display:none"></div><div class="f"><label>이름 *</label><input id="inq-name"></div><div class="f"><label>이메일 *</label><input type="email" id="inq-email"></div><div class="f"><label>메시지 *</label><textarea id="inq-msg" style="min-height:80px"></textarea></div><div class="a"><button class="btn btn-ghost btn-sm" onclick="closeModal(\'inquiry\')">취소</button><button class="btn btn-primary btn-sm" onclick="submitInq()">전송</button></div>';
-  }
-  document.getElementById('modal-' + type).classList.add('active');
-};
-window.closeModal = function(type) { document.getElementById('modal-' + type).classList.remove('active'); };
-document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.remove('active'); }));
-
-window.submitReg = async function() {
-  const name = document.getElementById('reg-name').value.trim();
-  const email = document.getElementById('reg-email').value.trim();
-  const phone = document.getElementById('reg-phone').value.trim();
-  const pid = document.getElementById('reg-prog').value || null;
-  if (!name || !email) { showErr('reg-err','필수 항목 입력'); return; }
-  try {
-    const r = await fetch(API + '/registrations', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ name, email, phone, program_id: pid }) });
-    if (!r.ok) { const e = await r.json(); showErr('reg-err', e.error||'오류'); return; }
-  } catch(e) { showErr('reg-err', e.message); return; }
-  document.getElementById('modal-register-body').innerHTML = '<div class="done">완료되었습니다</div>';
-  setTimeout(() => closeModal('register'), 1500);
-};
-window.submitInq = async function() {
-  const name = document.getElementById('inq-name').value.trim();
-  const email = document.getElementById('inq-email').value.trim();
-  const msg = document.getElementById('inq-msg').value.trim();
-  if (!name || !email || !msg) { showErr('inq-err','필수 항목 입력'); return; }
-  try {
-    const r = await fetch(API + '/inquiries', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ name, email, message: msg }) });
-    if (!r.ok) { const e = await r.json(); showErr('inq-err', e.error||'오류'); return; }
-  } catch(e) { showErr('inq-err', e.message); return; }
-  document.getElementById('modal-inquiry-body').innerHTML = '<div class="done">완료되었습니다</div>';
-  setTimeout(() => closeModal('inquiry'), 1500);
-};
-function showErr(id, msg) { const e = document.getElementById(id); e.textContent = msg; e.style.display = 'block'; }
-
-// ===== 카드 =====
-window.setFilter = function(tag) {
-  filterTag = tag;
-  document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
-  event.target.classList.add('active');
-  renderCards();
-};
-window.renderCards = function() {
-  const q = document.getElementById('search').value.toLowerCase();
-  const grid = document.getElementById('card-grid');
-  const filtered = programs.filter(p => {
-    const mf = filterTag === 'all' || p.category === filterTag;
-    const ms = !q || p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q);
-    return mf && ms;
-  });
-  if (!filtered.length) { grid.innerHTML = '<div class="card"><p>검색 결과 없음</p></div>'; return; }
-  grid.innerHTML = filtered.map(p => '<div class="card" onclick="openDetail(\''+p.id+'\')"><div class="badge">'+p.badge_text+'</div><h3>'+p.title+'</h3><p>'+p.description+'</p><div class="detail">'+p.detail+'</div><div class="learn">자세히 보기 →</div></div>').join('');
-};
-window.openDetail = async function(id) {
-  const p = programs.find(x => x.id === id);
-  if (!p) return;
-  await fetch(API + '/programs/' + p.id + '/click', { method:'POST' });
-  const body = document.getElementById('modal-register-body');
-  document.getElementById('modal-register').classList.add('active');
-  body.innerHTML = '<button class="close" onclick="closeModal(\'register\')">×</button><h3>'+p.title+'</h3><div class="badge" style="margin-bottom:1rem">'+p.badge_text+'</div><p style="color:var(--text-mute);margin-bottom:1rem">'+p.description+'</p><div style="background:var(--bg-2);border:1px solid var(--border);border-radius:var(--r);padding:1rem;margin-bottom:1rem"><strong style="color:var(--primary)">상세</strong><p style="margin-top:.4rem;font-size:.9rem">'+p.detail+'</p></div><div style="background:var(--bg-2);border:1px solid var(--border);border-radius:var(--r);padding:1rem;margin-bottom:1rem"><strong style="color:var(--primary)">진로 연결</strong><p style="margin-top:.4rem;font-size:.9rem">'+p.title+'에서 다루는 원리는 항공우주공학 진로와 직접 연결됩니다.</p></div><div class="a"><button class="btn btn-primary btn-sm" onclick="closeModal(\'register\');openModal(\'register\')">참가 신청</button></div>';
-};
-
-// ===== 타임라인 =====
-const days = [
-  { date:'10/03', day:'1일차', items:[
-    { t:'10:00', title:'개막식' },
-    { t:'10:30', title:'로켓 추진 체험존 시작' },
-    { t:'14:00', title:'우주 기상 데이터랩 1회차' },
-    { t:'15:00', title:'위성 조립 워크숍 1회차' },
-    { t:'18:00', title:'개막 라이트 쇼', hl:true },
-  ]},
-  { date:'10/04', day:'2일차', items:[
-    { t:'10:00', title:'전 프로그램 운영' },
-    { t:'14:00', title:'우주 기상 데이터랩 2회차' },
-    { t:'15:00', title:'발사 시뮬레이션', hl:true },
-    { t:'16:00', title:'ISRU 현지자원 전시 해설' },
-  ]},
-  { date:'10/05', day:'3일차', items:[
-    { t:'10:00', title:'전 프로그램 운영' },
-    { t:'14:00', title:'우주 기상 데이터랩 3회차' },
-    { t:'16:00', title:'폐막식 및 시상', hl:true },
-  ]},
-];
-document.getElementById('timeline-scroll').innerHTML = days.map(d =>
-  '<div class="tday"><div class="dhead"><span class="ddate">'+d.date+'</span><span class="dday">'+d.day+'</span></div>'+d.items.map(i =>
-    '<div class="titem'+(i.hl?' hl':'')+'"><span class="ttime">'+i.t+'</span><span class="ttitle">'+i.title+'</span></div>'
-  ).join('')+'</div>'
-).join('');
-
-// ===== 관리자: server-authenticated, 15-minute session =====
-const ADMIN_API = SB_URL + '/functions/v1/astrofest-admin';
-let adminToken = null;
-let adminExpiryTimer = null;
-let adminBusy = false;
-const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch =>
-  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-async function adminRequest(body) {
-  const response = await fetch(ADMIN_API, {method:'POST', cache:'no-store',
-    headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY},
-    body:JSON.stringify(body)});
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || '관리자 요청 실패');
-  return data;
+async function run(query) { const { data, error } = await query; if (error) throw error; return data; }
+// 삭제·수정이 규칙에 막히면 오류 없이 0건이 되므로, 바뀐 행이 있는지 꼭 확인한다.
+async function change(query) { const rows = await run(query.select('id')); if (!rows.length) throw { code:'42501' }; }
+async function act(btn, job, done) {
+  if (btn.disabled) return; btn.disabled = true;
+  try { await job(); await load(); if (done) toast(done); } catch (e) { toast(errText(e)); } finally { btn.disabled = false; }
 }
-window.openAdminLogin = function() {
-  document.getElementById('admin-pass').value = '';
-  document.getElementById('admin-err').style.display = 'none';
-  document.getElementById('modal-admin').classList.add('active');
-  document.getElementById('admin-pass').focus();
+let lastFocus;
+function open(id) { lastFocus = document.activeElement; $(id).classList.add('active'); $(id).querySelector('select,input,.a button').focus(); }
+function closeAll() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active')); lastFocus?.focus(); }
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeAll);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.modal-overlay.active')) closeAll(); });
+function ask(text, yes, job) { $('confirm-text').textContent = text; $('confirm-yes').textContent = yes; $('confirm-yes').onclick = () => { closeAll(); job(); }; open('modal-confirm'); }
+
+// ===== 로그인 =====
+function showGate(msg) { $('app').hidden = true; $('gate').hidden = false; $('gate-msg').hidden = !msg; $('gate-msg').textContent = msg || ''; $('login-btn').disabled = false; $('login-btn').textContent = '학교 구글 계정으로 로그인'; }
+$('login-btn').onclick = async () => {
+  const { error } = await sb.auth.signInWithOAuth({ provider:'google', options:{ redirectTo: location.origin + location.pathname, queryParams:{ prompt:'select_account' } } });
+  if (error) showGate('로그인 창을 열지 못했습니다. 잠시 후 다시 시도하세요.');
 };
-window.adminLogin = async function() {
-  if (adminBusy) return;
-  const input = document.getElementById('admin-pass');
-  const pw = input.value;
-  input.value = '';
-  if (!pw) { showErr('admin-err','비밀번호를 입력하세요'); return; }
-  adminBusy = true;
-  try {
-    const result = await adminRequest({action:'login',password:pw});
-    if (!result.token) throw new Error('로그인 실패');
-    adminToken = result.token;
-    clearTimeout(adminExpiryTimer);
-    adminExpiryTimer = setTimeout(() => { closeAdmin(); toast('관리자 세션이 만료되었습니다'); },result.expiresIn*1000);
-    closeModal('admin');
-    document.getElementById('admin-panel').classList.add('active');
-    await loadAdmin();
-  } catch(e) {
-    closeAdmin();
-    openAdminLogin();
-    showErr('admin-err',e.message || '로그인 실패');
-  } finally { adminBusy = false; }
-};
-window.closeAdmin = function() {
-  adminToken = null;
-  clearTimeout(adminExpiryTimer);
-  document.getElementById('admin-panel').classList.remove('active');
-  for (const id of ['click-stats','visitor-list','reg-list','inq-list']) document.getElementById(id).textContent = '';
-};
-window.setTab = function(tab) {
-  document.querySelectorAll('.tb').forEach(b => b.classList.remove('active'));
-  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-  event.target.classList.add('active');
-  document.getElementById('tc-' + tab).classList.add('active');
-};
-async function loadAdmin() {
-  const token = adminToken;
-  if (!token) return;
-  const data = await adminRequest({action:'data',token});
-  if (adminToken !== token) return;
-  const clicks = data.clicks || [], vs = data.visitors || [], regs = data.registrations || [], inqs = data.inquiries || [];
-  const cs = document.getElementById('click-stats');
-  if (clicks.length) {
-    const max = Math.max(...clicks.map(c => Number(c.click_count)||0),1);
-    cs.innerHTML = clicks.map(c => '<div class="row"><span class="r-nick">'+escapeHtml(c.title)+'</span><span class="r-msg">'+escapeHtml(c.click_count)+'회</span><div style="width:100px;height:6px;background:var(--bg-2);border-radius:999px;overflow:hidden"><div style="height:100%;width:'+Math.max(0,Math.min(100,(Number(c.click_count)||0)/max*100))+'%;background:var(--primary);border-radius:999px"></div></div></div>').join('');
-  } else { cs.innerHTML = '<div class="empty">데이터 없음</div>'; }
-  const vl = document.getElementById('visitor-list');
-  vl.innerHTML = vs.length ? vs.map(v => '<div class="row"><span class="r-nick">'+escapeHtml(String(v.session_id||'').substring(0,8))+'</span><span class="r-msg">'+escapeHtml(String(v.user_agent||'').substring(0,40))+'</span><span class="r-time">'+escapeHtml(new Date(v.created_at).toLocaleString('ko-KR'))+'</span></div>').join('') : '<div class="empty">없음</div>';
-  document.getElementById('reg-list').innerHTML = regs.length ? regs.map(r => '<div class="row"><span class="r-nick">'+escapeHtml(r.name)+'</span><span class="r-msg">'+escapeHtml(r.email)+' · '+escapeHtml(r.phone)+'</span><span class="r-time">'+escapeHtml(r.status)+'</span></div>').join('') : '<div class="empty">없음</div>';
-  document.getElementById('inq-list').innerHTML = inqs.length ? inqs.map(i => '<div class="row"><span class="r-nick">'+escapeHtml(i.name)+'</span><span class="r-msg">'+escapeHtml(i.message)+'</span><span class="r-time">'+escapeHtml(new Date(i.created_at).toLocaleString('ko-KR'))+'</span></div>').join('') : '<div class="empty">없음</div>';
+$('logout-btn').onclick = async () => { await sb.auth.signOut(); me = null; items = subjects = helpers = staff = []; showGate(); };
+
+async function start() {
+  const back = new URLSearchParams(location.search + '&' + location.hash.slice(1));
+  const { data:{ session } } = await sb.auth.getSession();
+  if (!session) return showGate(back.get('error') ? '로그인하지 못했습니다. 학교에서 외부 앱 로그인을 막아 두었을 수 있습니다.' : '');
+  try { me = await run(sb.rpc('sp_me')); } catch { return showGate('서버에 연결하지 못했습니다. 새로고침해 보세요.'); }
+  if (!me.allowed) { await sb.auth.signOut(); return showGate('학교 계정이 아닙니다. 학교에서 받은 구글 계정으로 로그인하세요.'); }
+  $('gate').hidden = true; $('app').hidden = false;
+  $('who').textContent = me.admin ? '관리자' : me.teacher ? '선생님' : me.helper.length ? '일정 도우미' : '학생';
+  await refresh();
 }
- 
-// ===== 토스트 =====
-function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); }
-
-// ===== 초기 로드 =====
-async function init() {
-  try {
-    const r = await fetch(API + '/programs');
-    const progs = await r.json();
-    programs = progs || [];
-  } catch(e) {
-    const { data } = await sb.rpc('get_all_programs');
-    programs = data || [];
-  }
-  renderCards();
-
-  const sid = sessionStorage.getItem('astrofest_sid') || ('v_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2,8));
-  sessionStorage.setItem('astrofest_sid', sid);
-  try { await fetch(API + '/visitors/log', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ session_id:sid, user_agent:navigator.userAgent, referrer:document.referrer||'', page:location.pathname }) }); } catch(e) { sb.rpc('log_visitor', { p_session_id:sid, p_user_agent:navigator.userAgent, p_referrer:document.referrer||'', p_page:location.pathname }); }
-
-  try {
-    const r2 = await fetch(API + '/visitors/stats');
-    const stats = await r2.json();
-    if (stats) {
-      document.getElementById('v-total').textContent = stats.total_visits;
-      document.getElementById('v-unique').textContent = stats.unique_visitors;
-      document.getElementById('v-today').textContent = stats.today_visits;
-    }
-  } catch(e) {
-    const { data: stats } = await sb.rpc('get_visitor_stats');
-    if (stats && stats[0]) {
-      document.getElementById('v-total').textContent = stats[0].total_visits;
-      document.getElementById('v-unique').textContent = stats[0].unique_visitors;
-      document.getElementById('v-today').textContent = stats[0].today_visits;
-    }
-  }
-
-  const ch = sb.channel('visitors');
-  ch.on('presence', { event:'sync' }, () => { document.getElementById('v-live').textContent = Object.keys(ch.presenceState()).length; });
-  ch.subscribe(async s => { if (s === 'SUBSCRIBED') await ch.track({ id: Math.random() }); });
+async function load() {
+  const who = await run(sb.rpc('sp_me')); me = who;
+  [subjects, items, helpers, staff] = await Promise.all([
+    run(sb.from('sp_subjects').select('id,name,grade,teacher_name').order('grade').order('name')),
+    run(sb.from('sp_assessments').select('id,subject_id,title,detail,class_no,due_at,posted_role').gte('due_at', new Date(Date.now() - 180*864e5).toISOString()).order('due_at')),
+    me.teacher ? run(sb.from('sp_helpers').select('id,subject_id,email').order('email')) : [],
+    me.admin ? run(sb.from('sp_staff').select('email,name,is_teacher,is_admin').order('name')) : [],
+  ]);
+  render();
 }
-init();
+async function refresh() { try { await load(); } catch { $('hero-title').textContent = '일정을 불러오지 못했습니다'; $('hero-sub').textContent = '인터넷 연결을 확인하고 새로고침하세요.'; } }
+
+// ===== 그리기 =====
+const subj = id => subjects.find(s => s.id === id) || {};
+const canEdit = id => me.own.includes(id) || me.helper.includes(id);
+const target = a => subj(a.subject_id).grade + '학년 ' + (a.class_no ? a.class_no + '반' : '전체');
+function mine() {
+  const g = $('my-grade').value, c = $('my-class').value;
+  return items.filter(a => (!g || String(subj(a.subject_id).grade) === g) && (!c || !a.class_no || String(a.class_no) === c));
+}
+let nextDue = null;
+function render() {
+  const now = Date.now(), list = mine(), coming = list.filter(a => new Date(a.due_at) >= now);
+  // 맨 위: 가장 가까운 수행평가
+  const n = coming[0]; nextDue = n ? new Date(n.due_at).getTime() : null;
+  $('hero-tag').textContent = n ? '다음 수행평가 · ' + target(n) : '다음 수행평가';
+  $('hero-title').textContent = n ? subj(n.subject_id).name + ' — ' + n.title : '예정된 수행평가가 없습니다';
+  $('hero-sub').textContent = n ? whenText(n.due_at) : '새 일정이 등록되면 여기에 표시됩니다.';
+  $('countdown').hidden = !n; tick();
+  // 3일 이내 알림
+  const soon = coming.filter(a => dday(a.due_at) <= 3);
+  $('soon').hidden = !soon.length;
+  $('soon').textContent = '3일 안에 수행평가 ' + soon.length + '개: ' + soon.map(a => subj(a.subject_id).name + '(' + (dday(a.due_at) ? 'D-' + dday(a.due_at) : '오늘') + ')').join(', ');
+  // 카드
+  const q = $('search').value.trim().toLowerCase();
+  const shown = (view === 'next' ? coming : list.filter(a => new Date(a.due_at) < now).reverse())
+    .filter(a => !q || (a.title + ' ' + subj(a.subject_id).name).toLowerCase().includes(q));
+  $('cards').innerHTML = shown.map(card).join('') || '<div class="empty-box">' + (q ? '검색 결과가 없습니다.' : view === 'next' ? '다가오는 수행평가가 없습니다.' : '지난 수행평가가 없습니다.') + '</div>';
+  // 권한별 메뉴
+  $('add-btn').hidden = !(me.own.length || me.helper.length);
+  $('manage').hidden = $('nav-manage').hidden = !me.teacher;
+  $('staff').hidden = $('nav-staff').hidden = !me.admin;
+  $('subjects').innerHTML = subjects.filter(s => me.own.includes(s.id)).map(subjectBox).join('') || '<div class="empty-box">과목을 추가하면 수행평가 일정을 등록할 수 있습니다.</div>';
+  $('staff-list').innerHTML = staff.map(s => '<div class="person"><span><b>' + esc(s.name) + '</b> ' + esc(s.email) + (s.is_admin ? ' · 관리자' : '') + '</span>' + (s.is_admin ? '' : '<button class="btn btn-danger btn-sm" data-do="staff-del" data-id="' + esc(s.email) + '">삭제</button>') + '</div>').join('');
+}
+function card(a) {
+  const s = subj(a.subject_id), d = dday(a.due_at), past = new Date(a.due_at) < Date.now();
+  const label = past ? '종료' : d === 0 ? '오늘' : 'D-' + d;
+  return '<article class="card' + (past ? ' past' : '') + '"><div class="meta"><span class="badge">' + esc(target(a)) + '</span><span class="dday' + (past ? '' : d === 0 ? ' today' : d <= 3 ? ' soon' : '') + '">' + label + '</span></div>'
+    + '<h3>' + esc(s.name) + ' — ' + esc(a.title) + '</h3><div class="when">' + esc(whenText(a.due_at)) + '</div>' + (a.detail ? '<p>' + esc(a.detail) + '</p>' : '')
+    + '<div class="by">' + esc(s.teacher_name) + ' 선생님' + (a.posted_role === 'helper' ? ' · 일정 도우미가 등록' : '') + '</div><div class="ops">'
+    + (past ? '' : '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="' + esc(calendarUrl(a)) + '">캘린더에 추가</a>')
+    + (canEdit(a.subject_id) ? '<button class="btn btn-ghost btn-sm" data-do="edit" data-id="' + a.id + '">수정</button>' : '')
+    + (me.own.includes(a.subject_id) ? '<button class="btn btn-danger btn-sm" data-do="del" data-id="' + a.id + '">삭제</button>' : '') + '</div></article>';
+}
+function subjectBox(s) {
+  const hs = helpers.filter(h => h.subject_id === s.id);
+  return '<div class="subject"><h3><span>' + esc(s.name) + ' · ' + s.grade + '학년</span><button class="btn btn-danger btn-sm" data-do="subject-del" data-id="' + s.id + '">과목 삭제</button></h3><div class="sub">일정 도우미</div>'
+    + (hs.map(h => '<div class="person"><span>' + esc(h.email) + '</span><button class="btn btn-ghost btn-sm" data-do="helper-del" data-id="' + h.id + '">해제</button></div>').join('') || '<div class="person">아직 지정한 도우미가 없습니다.</div>')
+    + '<form class="inline" data-helper="' + s.id + '"><input type="email" required placeholder="학생의 학교 계정 이메일" aria-label="도우미 이메일"><button class="btn btn-primary btn-sm">도우미 지정</button></form></div>';
+}
+function calendarUrl(a) {
+  const f = t => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, ''), t = new Date(a.due_at).getTime();
+  return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action:'TEMPLATE', text:'[수행평가] ' + subj(a.subject_id).name + ' — ' + a.title, dates: f(t) + '/' + f(t + 3600e3), details: a.detail });
+}
+function tick() {
+  if (!nextDue) return;
+  const d = nextDue - Date.now(); if (d <= 0) { nextDue = null; return render(); }
+  $('cd-d').textContent = Math.floor(d/864e5); $('cd-h').textContent = Math.floor(d%864e5/36e5); $('cd-m').textContent = Math.floor(d%36e5/6e4); $('cd-s').textContent = Math.floor(d%6e4/1e3);
+}
+setInterval(tick, 1000);
+
+// ===== 일정 등록·수정 =====
+function openEdit(a) {
+  editing = a || null; $('edit-title').textContent = a ? '일정 수정' : '일정 등록'; $('edit-err').hidden = true;
+  $('f-subject').innerHTML = subjects.filter(s => canEdit(s.id)).map(s => '<option value="' + s.id + '">' + esc(s.name) + ' (' + s.grade + '학년)</option>').join('');
+  if (a) $('f-subject').value = a.subject_id;
+  $('f-title').value = a?.title || ''; $('f-detail').value = a?.detail || ''; $('f-class').value = a?.class_no || ''; $('f-due').value = a ? kst(a.due_at).slice(0,16) : '';
+  open('modal-edit');
+}
+$('add-btn').onclick = () => openEdit();
+$('edit-form').onsubmit = async e => {
+  e.preventDefault(); const btn = $('edit-save'); if (btn.disabled) return;
+  const row = { subject_id: $('f-subject').value, title: $('f-title').value.trim(), detail: $('f-detail').value.trim(), class_no: Number($('f-class').value) || null, due_at: $('f-due').value + ':00+09:00' };
+  const fail = m => { $('edit-err').textContent = m; $('edit-err').hidden = false; };
+  if (!row.title) return fail('제목을 입력하세요.');
+  if (!editing && new Date(row.due_at) < Date.now()) return fail('이미 지난 시간입니다. 날짜를 확인하세요.');
+  btn.disabled = true;
+  try {
+    await change(editing ? sb.from('sp_assessments').update(row).eq('id', editing.id) : sb.from('sp_assessments').insert(row));
+    closeAll(); toast(editing ? '일정을 수정했습니다' : '일정을 등록했습니다'); await refresh();
+  } catch (err) { fail(errText(err)); } finally { btn.disabled = false; }
+};
+
+// ===== 버튼 처리 =====
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-do]'); if (!b) return; const id = b.dataset.id, a = items.find(x => x.id === id);
+  if (b.dataset.do === 'edit') openEdit(a);
+  if (b.dataset.do === 'del') ask('"' + a.title + '" 일정을 삭제할까요?', '일정 삭제', () => act(b, () => change(sb.from('sp_assessments').delete().eq('id', id)), '일정을 삭제했습니다'));
+  if (b.dataset.do === 'subject-del') { const n = items.filter(x => x.subject_id === id).length; ask(subj(id).name + ' 과목을 삭제할까요? 등록된 일정 ' + n + '개와 도우미 지정도 함께 삭제됩니다.', '과목 삭제', () => act(b, () => change(sb.from('sp_subjects').delete().eq('id', id)), '과목을 삭제했습니다')); }
+  if (b.dataset.do === 'helper-del') act(b, () => change(sb.from('sp_helpers').delete().eq('id', id)), '도우미를 해제했습니다');
+  if (b.dataset.do === 'staff-del') ask(id + ' 선생님을 명단에서 삭제할까요?', '선생님 삭제', () => act(b, () => run(sb.from('sp_staff').delete().eq('email', id)), '선생님을 삭제했습니다'));
+});
+document.addEventListener('submit', e => {
+  const f = e.target, btn = f.querySelector('button:not([type])');
+  if (f.dataset.helper) { e.preventDefault(); const email = f.querySelector('input').value.trim().toLowerCase();
+    act(btn, async () => { try { await run(sb.from('sp_helpers').insert({ subject_id: f.dataset.helper, email })); } catch (x) { throw x.code === '42501' ? { code:'domain' } : x; } }, '도우미를 지정했습니다'); }
+  if (f.id === 'subject-form') { e.preventDefault(); act(btn, async () => { await run(sb.from('sp_subjects').insert({ name: $('subject-name').value.trim(), grade: Number($('subject-grade').value) })); f.reset(); }, '과목을 추가했습니다'); }
+  if (f.id === 'staff-form') { e.preventDefault(); act(btn, async () => { await run(sb.from('sp_staff').insert({ email: $('staff-email').value.trim().toLowerCase(), name: $('staff-name').value.trim() })); f.reset(); }, '선생님을 등록했습니다'); }
+});
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { view = b.dataset.view; document.querySelectorAll('[data-view]').forEach(x => x.classList.toggle('active', x === b)); render(); });
+$('search').oninput = () => me && render();
+
+// ===== 학년·반, 화면 색 기억 =====
+const classes = Array.from({ length: CLASS_COUNT }, (_, i) => '<option value="' + (i+1) + '">' + (i+1) + '반</option>').join('');
+$('my-class').innerHTML = '<option value="">전체 반</option>' + classes; $('f-class').innerHTML = '<option value="">학년 전체</option>' + classes;
+for (const id of ['my-grade','my-class']) { $(id).value = localStorage.getItem('sp-' + id) || ''; $(id).onchange = () => { localStorage.setItem('sp-' + id, $(id).value); render(); }; }
+function theme(light) { document.documentElement.classList.toggle('light', light); $('theme-btn').textContent = light ? '☾' : '☀'; localStorage.setItem('sp-theme', light ? 'light' : 'dark'); }
+theme(localStorage.getItem('sp-theme') === 'light');
+$('theme-btn').onclick = () => theme(!document.documentElement.classList.contains('light'));
+
+start();
 </script>
 </body>
 </html>
