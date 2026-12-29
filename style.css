@@ -398,6 +398,7 @@ button.day .num { transition:transform .25s cubic-bezier(.3,1.7,.5,1); } button.
 @media (max-width:640px) {
   .consent-main { padding-block:24px 48px; } .consent-main h1 { font-size:30px; }
   .terms thead { display:none; } .terms,.terms tbody,.terms tr,.terms th,.terms td { display:block; width:auto !important; } .terms tr { padding:14px 0; border-bottom:1px solid var(--line); } .terms th,.terms td { border:0; padding:2px 0 !important; } .terms td::before { content:attr(data-l); display:inline-block; width:44px; text-indent:0; color:var(--soft); font-size:15px; } .terms td { padding-left:44px !important; text-indent:-44px; }
+  body:has(.preview:not([hidden])) .toast { bottom:112px; }
   .consent .acts .btn { flex:1 1 100%; } .day .mark.own { height:8px; background:none; border:1.5px solid var(--s); } :root[data-theme=dark] .day .mark.own { border-color:var(--c); } .legend .mark { height:24px; } .legend .mark .ico { display:block; }
 }
 
