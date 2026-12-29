@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://kqwpvdyitmvtthgfywvs.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>개인정보처리방침 | 수행평가 알리미</title>
 <meta name="description" content="우리 학교 수행평가 일정을 달력으로 확인하는 사이트">
@@ -9,158 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-<script>
-// 화면이 그려지기 전에 색을 정해 깜빡임을 막는다. 값: system | light | dark
-(function () {
-  var dark = matchMedia('(prefers-color-scheme: dark)');
-  window.applyMode = function () {
-    var m = localStorage.getItem('sp-mode') || 'system';
-    document.documentElement.dataset.theme = m === 'system' ? (dark.matches ? 'dark' : 'light') : m;
-    return m;
-  };
-  applyMode(); dark.addEventListener('change', applyMode);
-})();
-</script>
-<style>
-/* 라이트 = 종이 달력, 다크 = 칠판. 과목 색(--c0~5)은 형광펜이라 두 모드에서 같다. */
-:root { --page:#f3f7f4; --sheet:#fff; --ink:#17302a; --soft:#52665d; --line:#cfdbd4; --main:#1f5a47; --on-main:#fff; --red:#b3261e; --today:#e3efe8; color-scheme:light;
-  --c0:#ffe066; --c1:#a9d4ff; --c2:#ffb3c7; --c3:#a8e6a1; --c4:#ffc48a; --c5:#d5c2ff; --marker-ink:#17302a; }
-:root[data-theme=dark] { --page:#17302a; --sheet:#1e3c34; --ink:#f0f5f1; --soft:#b4c8be; --line:#3a5c50; --main:#ffe066; --on-main:#17302a; --red:#ffaca4; --today:#2b5044; color-scheme:dark; }
-* { box-sizing:border-box; margin:0; padding:0; }
-[hidden] { display:none !important; }
-html { scroll-behavior:smooth; scroll-padding-top:80px; }
-body { font-family:'IBM Plex Sans KR',system-ui,sans-serif; font-size:16px; line-height:1.6; color:var(--ink); background:var(--page); word-break:keep-all; overflow-wrap:break-word; }
-a { color:inherit; }
-h1,h2,h3,h4 { line-height:1.3; }
-button,input,select,textarea { font:inherit; color:inherit; }
-:focus-visible { outline:3px solid var(--main); outline-offset:2px; }
-.wrap { max-width:1160px; margin:0 auto; padding:0 24px; }
-
-/* 버튼과 입력칸 */
-.btn { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:8px 18px; border:1px solid var(--line); border-radius:6px; background:var(--sheet); font-weight:500; text-decoration:none; white-space:nowrap; cursor:pointer; }
-.btn:hover { border-color:var(--main); }
-.btn-primary { background:var(--main); border-color:var(--main); color:var(--on-main); font-weight:700; }
-.btn-danger { color:var(--red); }
-.btn-sm { min-height:38px; padding:5px 12px; font-size:14px; }
-.btn[disabled] { opacity:.6; cursor:wait; }
-input,select,textarea { min-height:44px; padding:8px 12px; border:1px solid var(--line); border-radius:6px; background:var(--sheet); min-width:0; }
-textarea { min-height:100px; resize:vertical; }
-::placeholder { color:var(--soft); opacity:1; }
-.mode { display:inline-flex; align-items:center; gap:8px; font-size:14px; color:var(--soft); }
-.mode select { min-height:38px; padding:4px 8px; color:var(--ink); }
-
-/* 위쪽 메뉴 */
-header { position:sticky; top:0; z-index:10; background:var(--page); border-bottom:1px solid var(--line); }
-header .wrap { display:flex; align-items:center; gap:24px; min-height:64px; }
-.brand { font-weight:700; font-size:18px; white-space:nowrap; }
-header nav { display:flex; gap:20px; }
-header nav a { text-decoration:none; font-weight:500; padding:8px 0; }
-header nav a:hover { text-decoration:underline; text-underline-offset:6px; }
-.tools { margin-left:auto; display:flex; align-items:center; gap:12px; }
-.who { font-size:14px; color:var(--soft); white-space:nowrap; }
-
-/* 로그인 화면 */
-.gate { min-height:100vh; display:grid; grid-template-rows:auto 1fr; }
-.gate-top { display:flex; justify-content:space-between; align-items:center; min-height:64px; width:100%; }
-.gate-main { display:grid; grid-template-columns:1fr 1fr; gap:72px; align-items:center; width:100%; padding-block:32px 64px; }
-.gate h1 { font-size:44px; margin-bottom:16px; }
-.gate-main p { font-size:18px; color:var(--soft); max-width:30em; margin-bottom:28px; }
-.gate dl { margin-top:36px; display:grid; grid-template-columns:auto 1fr; gap:10px 20px; font-size:15px; }
-.gate dt { font-weight:700; } .gate dd { color:var(--soft); }
-.notice { padding:12px 16px; border-radius:6px; background:var(--c0); color:var(--marker-ink); margin-bottom:20px; font-weight:500; }
-
-/* 다음 수행평가 */
-.next { padding:48px 0 36px; display:flex; justify-content:space-between; align-items:flex-end; gap:24px 48px; flex-wrap:wrap; }
-.next h1 { font-size:40px; margin-bottom:8px; }
-.next h1.urgent { color:var(--red); }
-.next p { font-size:18px; color:var(--soft); }
-.selects { display:flex; gap:8px; }
-
-/* 달력 + 목록 */
-.board { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:40px; align-items:start; padding-bottom:64px; }
-.cal-head { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
-.cal-head h2 { font-size:24px; margin-right:auto; }
-.cal { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); background:var(--sheet); border:1px solid var(--line); border-width:1px 0 0 1px; }
-.cal > * { border:1px solid var(--line); border-width:0 1px 1px 0; }
-.wd { text-align:center; font-size:14px; font-weight:500; padding:8px 0; color:var(--soft); }
-.wd:first-child,.sun .num { color:var(--red); }
-.day { min-height:98px; padding:6px; text-align:left; background:none; display:flex; flex-direction:column; gap:4px; border-radius:0; }
-button.day { cursor:pointer; } button.day:hover { background:var(--today); }
-.day.now { background:var(--today); }
-.day.now .num { font-weight:700; text-decoration:underline; text-decoration-thickness:3px; text-underline-offset:4px; }
-.day[aria-pressed=true] { box-shadow:inset 0 0 0 3px var(--main); }
-.day:focus-visible { outline-offset:-3px; }
-.num { font-size:14px; line-height:1.5; }
-.mark { display:block; font-size:13px; line-height:1.35; font-weight:500; padding:2px 6px; border-radius:3px; background:var(--c); color:var(--marker-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.mark.old { opacity:.55; }
-.more { font-size:12px; color:var(--soft); }
-
-.list-head { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; margin-bottom:12px; }
-.list-head h2 { font-size:24px; }
-.filters { display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
-.fbtn { min-height:38px; padding:4px 12px; border:0; border-bottom:3px solid transparent; background:none; color:var(--soft); font-weight:500; cursor:pointer; }
-.fbtn.active { color:var(--ink); border-color:var(--main); }
-.search { flex:1 1 140px; min-height:38px; }
-.group { padding:20px 0 4px; }
-.group > h3 { display:flex; justify-content:space-between; font-size:16px; padding-bottom:6px; border-bottom:2px solid var(--ink); }
-.left { font-weight:500; color:var(--soft); } .left.soon { color:var(--red); font-weight:700; }
-.card { padding:16px 0; border-bottom:1px solid var(--line); }
-.tag { display:inline-block; padding:1px 8px; border-radius:3px; background:var(--c); color:var(--marker-ink); font-size:14px; font-weight:700; }
-.card h4 { font-size:18px; margin:6px 0 2px; overflow-wrap:anywhere; }
-.when,.by { font-size:14px; color:var(--soft); }
-.card p { margin-top:8px; white-space:pre-line; overflow-wrap:anywhere; }
-.ops { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
-.empty-box { padding:28px 0; color:var(--soft); }
-
-/* 선생님·관리자 */
-.manage { padding:40px 0 56px; border-top:1px solid var(--line); }
-.manage h2 { font-size:24px; margin-bottom:4px; }
-.manage > .wrap > p { color:var(--soft); margin-bottom:20px; max-width:44em; }
-.inline { display:flex; gap:8px; flex-wrap:wrap; }
-.inline input { flex:1 1 200px; } .inline select { flex:0 0 auto; }
-#subject-form,#staff-form { max-width:680px; }
-.subjects { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr)); gap:32px 40px; margin-top:28px; }
-.subject h3 { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:18px; padding-bottom:8px; border-bottom:2px solid var(--ink); }
-.sub { font-weight:500; margin-top:12px; }
-.person { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:46px; overflow-wrap:anywhere; }
-.subject .inline { margin-top:8px; }
-#staff-list { max-width:680px; margin-top:24px; } #staff-list .person { border-bottom:1px solid var(--line); padding:6px 0; }
-footer { border-top:1px solid var(--line); padding:24px 0 40px; font-size:14px; color:var(--soft); }
-
-/* 창과 알림 */
-.modal-overlay { position:fixed; inset:0; z-index:20; display:none; place-items:center; padding:16px; background:rgba(8,20,16,.6); overflow-y:auto; }
-.modal-overlay.active { display:grid; }
-.modal { position:relative; width:100%; max-width:480px; padding:28px; border-radius:10px; background:var(--page); }
-.modal h3 { font-size:22px; margin:0 40px 16px 0; }
-.modal .close { position:absolute; top:16px; right:16px; width:44px; height:44px; border:0; background:none; font-size:26px; cursor:pointer; }
-.modal .f { margin-bottom:14px; } .modal label { display:block; font-size:14px; font-weight:500; margin-bottom:4px; } .modal .f > :last-child { width:100%; }
-.two { display:grid; grid-template-columns:1.5fr 1fr; gap:12px; }
-.modal .a { display:flex; justify-content:flex-end; gap:8px; margin-top:20px; }
-.err { color:var(--red); font-weight:500; margin-bottom:12px; }
-.toast { position:fixed; left:50%; bottom:24px; z-index:30; transform:translateX(-50%); width:max-content; max-width:calc(100% - 32px); padding:12px 20px; border-radius:6px; background:var(--ink); color:var(--page); font-weight:500; visibility:hidden; opacity:0; transition:opacity .2s; }
-.toast.show { visibility:visible; opacity:1; }
-
-.gate-main .legal { margin:28px 0 0; font-size:14px; }
-
-@media (max-width:900px) {
-  .board { grid-template-columns:minmax(0,1fr); gap:32px; }
-  .gate-main { grid-template-columns:minmax(0,1fr); gap:40px; align-items:start; padding-block:24px 48px; }
-}
-@media (max-width:640px) {
-  .wrap { padding:0 16px; }
-  .gate h1,.next h1 { font-size:30px; }
-  .next { padding:28px 0 24px; } .next p,.gate-main p { font-size:16px; }
-  header .wrap { flex-wrap:wrap; gap:0 12px; padding-block:8px; }
-  header nav { order:3; width:100%; }
-  .who,.mode span { display:none; }
-  .day { min-height:58px; padding:4px; gap:3px; align-items:stretch; }
-  .mark { height:7px; padding:0; font-size:0; border-radius:2px; } .more { line-height:1; }
-  .gate .day { min-height:44px; }
-}
-@media (prefers-reduced-motion:reduce) { * { transition:none !important; } html { scroll-behavior:auto; } }
-.doc { max-width:760px; padding-block:40px 64px; }
-.doc h1 { font-size:34px; margin-bottom:8px; } .doc h2 { font-size:21px; margin:32px 0 8px; } .doc p { margin-bottom:10px; } .doc ul { padding-left:20px; } .doc li { margin-bottom:6px; } header .brand { text-decoration:none; }
-</style>
+<script src="theme.js?v=f4c259ecd3"></script>
+<link rel="stylesheet" href="style.css?v=2374bfe561">
 </head>
 <body>
 <header><div class="wrap"><a class="brand" href="./">수행평가 알리미</a></div></header>
@@ -175,6 +27,7 @@ footer { border-top:1px solid var(--line); padding:24px 0 40px; font-size:14px; 
 <li><b>선생님:</b> 관리자가 등록한 이름과 이메일, 만든 과목</li>
 <li><b>일정 도우미:</b> 선생님이 입력한 이메일과 맡은 과목</li>
 <li><b>일정을 올린 사람:</b> 올린 일정과 작성자 이메일</li>
+<li><b>변경 기록:</b> 선생님 명단, 과목, 도우미, 일정을 누가 언제 바꿨는지와 바뀐 내용. 사고가 났을 때 확인하고 되돌리는 데 쓰며, 180일이 지난 기록은 새 변경이 생길 때 지웁니다.</li>
 <li><b>접속 기록:</b> 아래 외부 서비스가 보안과 운영을 위해 IP 주소와 브라우저 정보를 기록할 수 있습니다.</li>
 </ul>
 
@@ -191,14 +44,14 @@ footer { border-top:1px solid var(--line); padding:24px 0 40px; font-size:14px; 
 
 <h2>어떤 외부 서비스를 이용하나요</h2>
 <ul>
-<li><b>Supabase:</b> 로그인 처리와 데이터베이스. 데이터베이스는 서울 지역 서버에 있습니다. 운영자가 만든 다른 앱도 같은 Supabase 프로젝트를 쓰지만, 수행평가 자료는 허용된 학교 계정과 등록된 선생님만 볼 수 있도록 따로 막아 두었습니다.</li>
+<li><b>Supabase:</b> 로그인 처리와 데이터베이스. 데이터베이스는 서울 지역 서버에 있습니다. 운영자가 만든 다른 앱도 같은 Supabase 프로젝트를 쓰지만, 수행평가 자료는 허용된 학교 계정과 등록된 선생님만 볼 수 있도록 따로 막아 두었습니다. 로그인하면 그 앱의 이용자 표에도 이메일 앞부분으로 된 이름이 자동으로 만들어지지만 다른 이용자에게 공개되지 않습니다.</li>
 <li><b>Google:</b> 학교 계정 로그인, 글꼴</li>
-<li><b>GitHub Pages, jsDelivr:</b> 사이트 화면과 프로그램 파일 전송</li>
+<li><b>GitHub Pages:</b> 사이트 화면과 프로그램 파일 전송</li>
 </ul>
 <p>이 회사들은 해외 회사이며, 접속 기록이 해외에서 처리될 수 있습니다.</p>
 
 <h2>브라우저에는 무엇이 저장되나요</h2>
-<p>로그인 상태, 고른 학년과 반, 화면 색 설정이 이용자의 브라우저에 저장됩니다. 로그아웃하면 로그인 상태가 지워지고, 나머지는 브라우저의 사이트 데이터 삭제로 지울 수 있습니다.</p>
+<p>로그인 상태, 고른 학년과 반, 화면 색 설정, 마지막 사용 시각이 이용자의 브라우저에 저장됩니다. 로그아웃하면 로그인 상태가 지워지고, 나머지는 브라우저의 사이트 데이터 삭제로 지울 수 있습니다.</p>
 
 <h2>언제 지우나요</h2>
 <p>이용자가 삭제를 요청하거나 서비스를 끝내면 저장된 정보를 지웁니다. 선생님이 도우미를 해제하면 그 도우미 등록 정보는 바로 지워집니다.</p>

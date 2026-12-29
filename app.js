@@ -1,0 +1,231 @@
+// ===== 설정 =====
+const SB_URL = 'https://kqwpvdyitmvtthgfywvs.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtxd3B2ZHlpdG12dHRoZ2Z5d3ZzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE3OTUwMzUsImV4cCI6MjEwNzM3MTAzNX0.L6hjJ-l-Cl2Iud7A9ahHHpVWFbLFTap_ihAU-6Uon7o';   // 공개해도 되는 키. 권한은 supabase/schema.sql의 규칙이 막는다.
+const CLASS_COUNT = 12;     // 학년당 반 수
+if (!window.supabase) { document.getElementById('login-btn').textContent = '불러오지 못했습니다. 새로고침하세요'; throw new Error('supabase-js 로드 실패'); }
+const { createClient } = window.supabase;
+const sb = createClient(SB_URL, SB_KEY);
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let me = null, subjects = [], items = [], helpers = [], staff = [], view = 'next', editing = null;
+
+// ===== 날짜 (항상 한국 시간) =====
+const kst = iso => new Date(new Date(iso).getTime() + 9*3600e3).toISOString();      // 2027-03-02T09:00...
+const dayNo = iso => Math.floor((new Date(iso).getTime() + 9*3600e3) / 86400e3);
+const dday = iso => dayNo(iso) - dayNo(new Date().toISOString());
+const whenText = iso => new Intl.DateTimeFormat('ko-KR', { timeZone:'Asia/Seoul', month:'long', day:'numeric', weekday:'short', hour:'numeric', minute:'2-digit' }).format(new Date(iso));
+
+// ===== 공통 =====
+let toastTimer;
+function toast(msg) { $('toast').textContent = msg; $('toast').classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), 3000); }
+function errText(e) {
+  if (e.code === '42501') return '권한이 없습니다. 과목 담당 선생님께 확인하세요.';
+  if (e.code === 'domain') return '학교 계정 이메일만 도우미로 지정할 수 있습니다.';
+  if (e.code === 'P0001') return e.message;
+  if (e.code === '23505') return '이미 등록되어 있습니다.';
+  if (e.code === '23503') return '이 선생님의 과목이 남아 있어 삭제할 수 없습니다.';
+  return '처리하지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.';
+}
+async function run(query) { const { data, error } = await query; if (error) throw error; return data; }
+// 삭제·수정이 규칙에 막히면 오류 없이 0건이 되므로, 바뀐 행이 있는지 꼭 확인한다.
+async function change(query) { const rows = await run(query.select('id')); if (!rows.length) throw { code:'42501' }; }
+async function act(btn, job, done) {
+  if (btn.disabled) return; btn.disabled = true;
+  try { await job(); await load(); if (done) toast(done); } catch (e) { toast(errText(e)); } finally { btn.disabled = false; }
+}
+let lastFocus;
+function open(id) { lastFocus = document.activeElement; $(id).classList.add('active'); $(id).querySelector('select,input,.a button').focus(); }
+function closeAll() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active')); lastFocus?.focus(); }
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeAll);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.modal-overlay.active')) closeAll(); });
+function ask(text, yes, job) { $('confirm-text').textContent = text; $('confirm-yes').textContent = yes; $('confirm-yes').onclick = () => { closeAll(); job(); }; open('modal-confirm'); }
+
+// ===== 로그인 =====
+function showGate(msg) { $('app').hidden = true; $('gate').hidden = false; $('gate-msg').hidden = !msg; $('gate-msg').textContent = msg || ''; $('login-btn').disabled = false; $('login-btn').textContent = '학교 구글 계정으로 로그인'; }
+$('login-btn').onclick = async () => {
+  touch();
+  const { error } = await sb.auth.signInWithOAuth({ provider:'google', options:{ redirectTo: location.origin + location.pathname, queryParams:{ prompt:'select_account' } } });
+  if (error) showGate('로그인 창을 열지 못했습니다. 잠시 후 다시 시도하세요.');
+};
+$('logout-btn').onclick = async () => { await sb.auth.signOut(); clearAll(); showGate(); };
+function clearAll() { me = null; items = subjects = helpers = staff = []; localStorage.removeItem('sp-last'); $('cards').innerHTML = $('cal').innerHTML = $('subjects').innerHTML = $('staff-list').innerHTML = ''; }
+
+// 학교 공용 PC 대비: 선생님·도우미·관리자는 30분 동안 쓰지 않으면 자동 로그아웃한다.
+const IDLE = 30 * 60e3;
+function touch() { localStorage.setItem('sp-last', Date.now()); }
+const idle = () => (me.admin || me.teacher || me.helper.length) && Date.now() - Number(localStorage.getItem('sp-last') || Date.now()) > IDLE;
+async function idleOut() { if (!me || !idle()) return false; closeAll(); clearAll(); await sb.auth.signOut({ scope:'local' }); showGate('30분 동안 사용하지 않아 로그아웃했습니다.'); return true; }
+for (const e of ['pointerdown','keydown']) addEventListener(e, async () => { if (me && !await idleOut()) touch(); }, true);
+setInterval(idleOut, 15000);
+
+async function start() {
+  const back = new URLSearchParams(location.search + '&' + location.hash.slice(1));
+  const { data:{ session } } = await sb.auth.getSession();
+  if (!session) return showGate(back.get('error') ? '로그인하지 못했습니다. 학교에서 외부 앱 로그인을 막아 두었을 수 있습니다.' : '');
+  try { me = await run(sb.rpc('sp_me')); } catch { return showGate('서버에 연결하지 못했습니다. 새로고침해 보세요.'); }
+  if (!me.allowed) { await sb.auth.signOut(); return showGate('학교 계정이 아닙니다. 학교에서 받은 구글 계정으로 로그인하세요.'); }
+  if (await idleOut()) return;
+  touch();
+  $('gate').hidden = true; $('app').hidden = false;
+  $('who').textContent = me.admin ? '관리자' : me.teacher ? '선생님' : me.helper.length ? '일정 도우미' : '학생';
+  await refresh();
+}
+async function load() {
+  const who = await run(sb.rpc('sp_me')); me = who;
+  [subjects, items, helpers, staff] = await Promise.all([
+    run(sb.from('sp_subjects').select('id,name,grade,teacher_name').order('grade').order('name')),
+    run(sb.from('sp_assessments').select('id,subject_id,title,detail,class_no,due_at,posted_role').gte('due_at', new Date(Date.now() - 180*864e5).toISOString()).order('due_at')),
+    me.teacher ? run(sb.from('sp_helpers').select('id,subject_id,email').order('email')) : [],
+    me.admin ? run(sb.from('sp_staff').select('email,name,is_teacher,is_admin').order('name')) : [],
+  ]);
+  render(); renderManage();
+}
+async function refresh() { try { await load(); } catch { $('hero-title').textContent = '일정을 불러오지 못했습니다'; $('hero-sub').textContent = '인터넷 연결을 확인하고 새로고침하세요.'; } }
+
+// ===== 달력 =====
+const dateKey = iso => kst(iso).slice(0, 10);
+const todayKey = () => dateKey(new Date().toISOString());
+const dayText = key => new Intl.DateTimeFormat('ko-KR', { timeZone:'UTC', month:'long', day:'numeric', weekday:'long' }).format(new Date(key + 'T00:00:00Z'));
+let month = todayKey().slice(0, 7), picked = null;     // 보고 있는 달, 고른 날짜
+function moveMonth(n) { const [y, m] = month.split('-').map(Number); month = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); render(); }
+function monthTitle(key) { const [y, m] = key.split('-').map(Number); return y + '년 ' + m + '월'; }
+function calendar(key, list, clickable) {
+  const [y, m] = key.split('-').map(Number), first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  let html = [...'일월화수목금토'].map(d => '<div class="wd">' + d + '</div>').join('') + '<div class="day"></div>'.repeat(first);
+  for (let d = 1; d <= last; d++) {
+    const k = key + '-' + String(d).padStart(2, '0'), on = list.filter(a => dateKey(a.due_at) === k);
+    const cls = 'day' + (k === todayKey() ? ' now' : '') + ((first + d) % 7 === 1 ? ' sun' : '');
+    const body = '<span class="num">' + d + '</span>' + on.slice(0, 2).map(a => '<span class="mark' + (new Date(a.due_at) < Date.now() ? ' old' : '') + ' ' + color(a.subject_id) + '">' + esc(subj(a.subject_id).name) + '</span>').join('') + (on.length > 2 ? '<span class="more">+' + (on.length - 2) + '</span>' : '');
+    html += clickable ? '<button class="' + cls + '" data-day="' + k + '" aria-pressed="' + (k === picked) + '" aria-label="' + dayText(k) + (on.length ? ', 수행평가 ' + on.length + '개' : '') + '">' + body + '</button>' : '<div class="' + cls + '">' + body + '</div>';
+  }
+  return html + '<div class="day"></div>'.repeat((7 - (first + last) % 7) % 7);
+}
+
+// ===== 그리기 =====
+const subj = id => subjects.find(s => s.id === id) || {};
+const color = id => 'c' + Math.max(0, subjects.findIndex(s => s.id === id)) % 6;
+const canEdit = id => me.own.includes(id) || me.helper.includes(id);
+const target = a => subj(a.subject_id).grade + '학년 ' + (a.class_no ? a.class_no + '반' : '전체');
+const timeText = iso => new Intl.DateTimeFormat('ko-KR', { timeZone:'Asia/Seoul', hour:'numeric', minute:'2-digit' }).format(new Date(iso));
+const leftText = iso => dday(iso) === 0 ? '오늘' : dday(iso) + '일 남음';
+function mine() {
+  const g = $('my-grade').value, c = $('my-class').value;
+  return items.filter(a => (!g || String(subj(a.subject_id).grade) === g) && (!c || !a.class_no || String(a.class_no) === c));
+}
+let nextDue = null;
+function render() {
+  const now = Date.now(), list = mine(), coming = list.filter(a => new Date(a.due_at) >= now);
+  // 맨 위: 가장 가까운 수행평가
+  const n = coming[0], d = n && dday(n.due_at); nextDue = n ? new Date(n.due_at).getTime() : null;
+  $('hero-title').textContent = !n ? '예정된 수행평가가 없습니다' : d === 0 ? '오늘 ' + subj(n.subject_id).name + ' 수행평가가 있습니다' : subj(n.subject_id).name + ' 수행평가까지 ' + d + '일';
+  $('hero-title').classList.toggle('urgent', !!n && d <= 3);
+  $('hero-sub').textContent = n ? n.title + ', ' + whenText(n.due_at) + ', ' + target(n) : me.admin && !subjects.length ? '아래 선생님 관리에서 선생님을 등록하면 일정을 올릴 수 있습니다.' : '선생님이 일정을 올리면 여기에 표시됩니다.';
+  const soon = coming.filter(a => dday(a.due_at) <= 3);
+  $('soon').hidden = soon.length < 2;
+  $('soon').textContent = '3일 안에 수행평가가 ' + soon.length + '개 있습니다: ' + soon.map(a => subj(a.subject_id).name + '(' + leftText(a.due_at) + ')').join(', ');
+  // 달력
+  $('month').textContent = monthTitle(month);
+  const focusDay = document.activeElement?.dataset?.day;
+  $('cal').innerHTML = calendar(month, list, true);
+  if (focusDay) $('cal').querySelector('[data-day="' + focusDay + '"]')?.focus();
+  // 목록
+  const q = $('search').value.trim().toLowerCase();
+  const shown = (picked ? list.filter(a => dateKey(a.due_at) === picked) : view === 'next' ? coming : list.filter(a => new Date(a.due_at) < now).reverse())
+    .filter(a => !q || (a.title + ' ' + subj(a.subject_id).name).toLowerCase().includes(q));
+  $('list-title').textContent = picked ? dayText(picked) : '수행평가';
+  $('day-clear').hidden = !picked;
+  document.querySelectorAll('[data-view]').forEach(b => { b.hidden = !!picked; b.classList.toggle('active', b.dataset.view === view); });
+  const days = [...new Set(shown.map(a => dateKey(a.due_at)))];
+  $('cards').innerHTML = days.map(k => { const on = shown.filter(a => dateKey(a.due_at) === k), left = dday(on[0].due_at);
+    return '<div class="group"><h3><span>' + dayText(k) + '</span><span class="left' + (left >= 0 && left <= 3 ? ' soon' : '') + '">' + (left < 0 ? '종료' : leftText(on[0].due_at)) + '</span></h3>' + on.map(card).join('') + '</div>'; }).join('')
+    || '<div class="empty-box">' + (q ? '검색 결과가 없습니다. 다른 과목이나 제목으로 찾아보세요.' : picked ? '이날은 수행평가가 없습니다.' : view === 'next' ? '예정된 수행평가가 없습니다.' : '지난 수행평가가 없습니다.') + '</div>';
+  // 권한별 메뉴
+  $('add-btn').hidden = !(me.own.length || me.helper.length);
+  document.querySelector('header nav').hidden = !me.teacher && !me.admin;
+  $('manage').hidden = $('nav-manage').hidden = !me.teacher;
+  $('staff').hidden = $('nav-staff').hidden = !me.admin;
+}
+// 관리 화면은 입력 중인 글이 지워지지 않도록 자료가 바뀔 때만 다시 그린다.
+function renderManage() {
+  $('subjects').innerHTML = subjects.filter(s => me.own.includes(s.id)).map(subjectBox).join('') || '<div class="empty-box">아직 추가한 과목이 없습니다.</div>';
+  $('staff-list').innerHTML = staff.map(s => '<div class="person"><span><b>' + esc(s.name) + '</b> ' + esc(s.email) + '</span>' + (s.is_admin ? '<span class="who">관리자</span>' : '<button class="btn btn-sm btn-danger" data-do="staff-del" data-id="' + esc(s.email) + '">삭제</button>') + '</div>').join('');
+}
+function card(a) {
+  const s = subj(a.subject_id), past = new Date(a.due_at) < Date.now();
+  return '<article class="card"><span class="tag ' + color(a.subject_id) + '">' + esc(s.name) + '</span><h4>' + esc(a.title) + '</h4>'
+    + '<div class="when">' + esc(timeText(a.due_at)) + ', ' + esc(target(a)) + '</div>' + (a.detail ? '<p>' + esc(a.detail) + '</p>' : '')
+    + '<div class="by">' + esc(s.teacher_name) + ' 선생님' + (a.posted_role === 'helper' ? ' (일정 도우미가 등록)' : '') + '</div><div class="ops">'
+    + (past ? '' : '<a class="btn btn-sm" target="_blank" rel="noopener" href="' + esc(calendarUrl(a)) + '">구글 캘린더에 추가</a>')
+    + (canEdit(a.subject_id) ? '<button class="btn btn-sm" data-do="edit" data-id="' + a.id + '">수정</button>' : '')
+    + (me.own.includes(a.subject_id) ? '<button class="btn btn-sm btn-danger" data-do="del" data-id="' + a.id + '">삭제</button>' : '') + '</div></article>';
+}
+function subjectBox(s) {
+  const hs = helpers.filter(h => h.subject_id === s.id);
+  return '<div class="subject"><h3><span>' + esc(s.name) + ' (' + s.grade + '학년)</span><button class="btn btn-sm btn-danger" data-do="subject-del" data-id="' + s.id + '">과목 삭제</button></h3><div class="sub">일정 도우미</div>'
+    + (hs.map(h => '<div class="person"><span>' + esc(h.email) + '</span><button class="btn btn-sm" data-do="helper-del" data-id="' + h.id + '">해제</button></div>').join('') || '<div class="person who">아직 지정한 도우미가 없습니다.</div>')
+    + '<form class="inline" data-helper="' + s.id + '"><input type="email" required placeholder="학생의 학교 구글 계정" aria-label="도우미 이메일"><button class="btn btn-primary">도우미 지정</button></form></div>';
+}
+function calendarUrl(a) {
+  const f = t => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, ''), t = new Date(a.due_at).getTime();
+  return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action:'TEMPLATE', text:'[수행평가] ' + subj(a.subject_id).name + ' ' + a.title, dates: f(t) + '/' + f(t + 3600e3), details: a.detail });
+}
+// 시험 시간이 지나거나 날짜가 바뀌면 화면을 새로 그린다.
+let drawnDay = todayKey();
+setInterval(() => { if (me && !$('app').hidden && ((nextDue && nextDue <= Date.now()) || drawnDay !== todayKey())) { drawnDay = todayKey(); render(); } }, 5000);
+$('month-prev').onclick = () => moveMonth(-1);
+$('month-next').onclick = () => moveMonth(1);
+$('month-now').onclick = () => { month = todayKey().slice(0, 7); picked = null; render(); };
+$('day-clear').onclick = () => { picked = null; render(); };
+$('cal').onclick = e => { const k = e.target.closest('[data-day]')?.dataset.day; if (k) { picked = picked === k ? null : k; render(); } };
+$('gate-month').textContent = monthTitle(month); $('gate-cal').innerHTML = calendar(month, [], false);
+
+// ===== 일정 등록·수정 =====
+function openEdit(a) {
+  editing = a || null; $('edit-title').textContent = a ? '일정 수정' : '일정 등록'; $('edit-err').hidden = true;
+  $('f-subject').innerHTML = subjects.filter(s => canEdit(s.id)).map(s => '<option value="' + s.id + '">' + esc(s.name) + ' (' + s.grade + '학년)</option>').join('');
+  if (a) $('f-subject').value = a.subject_id;
+  $('f-title').value = a?.title || ''; $('f-detail').value = a?.detail || ''; $('f-class').value = a?.class_no || ''; $('f-due').value = a ? kst(a.due_at).slice(0,16) : picked && picked >= todayKey() ? picked + 'T09:00' : '';
+  open('modal-edit');
+}
+$('add-btn').onclick = () => openEdit();
+$('edit-form').onsubmit = async e => {
+  e.preventDefault(); const btn = $('edit-save'); if (btn.disabled) return;
+  const row = { subject_id: $('f-subject').value, title: $('f-title').value.trim(), detail: $('f-detail').value.trim(), class_no: Number($('f-class').value) || null, due_at: $('f-due').value + ':00+09:00' };
+  const fail = m => { $('edit-err').textContent = m; $('edit-err').hidden = false; };
+  if (!row.title) return fail('제목을 입력하세요.');
+  if (!editing && new Date(row.due_at) < Date.now()) return fail('이미 지난 시간입니다. 날짜를 확인하세요.');
+  btn.disabled = true;
+  try {
+    await change(editing ? sb.from('sp_assessments').update(row).eq('id', editing.id) : sb.from('sp_assessments').insert(row));
+    closeAll(); toast(editing ? '일정을 수정했습니다' : '일정을 등록했습니다'); await refresh();
+  } catch (err) { fail(errText(err)); } finally { btn.disabled = false; }
+};
+
+// ===== 버튼 처리 =====
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-do]'); if (!b) return; const id = b.dataset.id, a = items.find(x => x.id === id);
+  if (b.dataset.do === 'edit') openEdit(a);
+  if (b.dataset.do === 'del') ask('"' + a.title + '" 일정을 삭제할까요?', '일정 삭제', () => act(b, () => change(sb.from('sp_assessments').delete().eq('id', id)), '일정을 삭제했습니다'));
+  if (b.dataset.do === 'subject-del') { const n = items.filter(x => x.subject_id === id).length; ask(subj(id).name + ' 과목을 삭제할까요? 등록된 일정 ' + n + '개와 도우미 지정도 함께 삭제됩니다.', '과목 삭제', () => act(b, () => change(sb.from('sp_subjects').delete().eq('id', id)), '과목을 삭제했습니다')); }
+  if (b.dataset.do === 'helper-del') act(b, () => change(sb.from('sp_helpers').delete().eq('id', id)), '도우미를 해제했습니다');
+  if (b.dataset.do === 'staff-del') ask(id + ' 선생님을 명단에서 삭제할까요?', '선생님 삭제', () => act(b, () => run(sb.from('sp_staff').delete().eq('email', id)), '선생님을 삭제했습니다'));
+});
+document.addEventListener('submit', e => {
+  const f = e.target, btn = f.querySelector('button:not([type])');
+  if (f.dataset.helper) { e.preventDefault(); const email = f.querySelector('input').value.trim().toLowerCase();
+    act(btn, async () => { try { await run(sb.from('sp_helpers').insert({ subject_id: f.dataset.helper, email })); } catch (x) { throw x.code === '42501' ? { code:'domain' } : x; } }, '도우미를 지정했습니다'); }
+  if (f.id === 'subject-form') { e.preventDefault(); act(btn, async () => { await run(sb.from('sp_subjects').insert({ name: $('subject-name').value.trim(), grade: Number($('subject-grade').value) })); f.reset(); }, '과목을 추가했습니다'); }
+  if (f.id === 'staff-form') { e.preventDefault(); act(btn, async () => { await run(sb.from('sp_staff').insert({ email: $('staff-email').value.trim().toLowerCase(), name: $('staff-name').value.trim() })); f.reset(); }, '선생님을 등록했습니다'); }
+});
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { view = b.dataset.view; render(); });
+$('search').oninput = () => me && render();
+
+// ===== 학년·반, 화면 색 기억 =====
+const classes = Array.from({ length: CLASS_COUNT }, (_, i) => '<option value="' + (i+1) + '">' + (i+1) + '반</option>').join('');
+$('my-class').innerHTML = '<option value="">전체 반</option>' + classes; $('f-class').innerHTML = '<option value="">학년 전체</option>' + classes;
+for (const id of ['my-grade','my-class']) { $(id).value = localStorage.getItem('sp-' + id) || ''; $(id).onchange = () => { localStorage.setItem('sp-' + id, $(id).value); render(); }; }
+const modes = document.querySelectorAll('[data-mode]');
+modes.forEach(m => { m.value = applyMode(); m.onchange = () => { localStorage.setItem('sp-mode', m.value); applyMode(); modes.forEach(x => x.value = m.value); }; });
+
+start();
