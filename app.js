@@ -263,7 +263,7 @@ for (const id of ['my-grade','my-class']) { $(id).value = localStorage.getItem('
 const modes = document.querySelectorAll('[data-mode]');
 modes.forEach(m => { m.value = applyMode(); m.onchange = () => { localStorage.setItem('sp-mode', m.value); applyMode(); modes.forEach(x => x.value = m.value); }; });
 
-// 움직임 끄기: 배경, 버튼 효과, 화면 전환을 모두 멈춘다.
+// 움직임 끄기: 버튼 효과와 화면 전환을 모두 멈춘다.
 const motionBtns = document.querySelectorAll('[data-motion]:not(html)');
 const showMotion = () => motionBtns.forEach(b => b.textContent = root.dataset.motion === 'off' ? '움직임 켜기' : '움직임 끄기');
 motionBtns.forEach(b => b.onclick = () => { const off = root.dataset.motion !== 'off'; if (off) root.dataset.motion = 'off'; else delete root.dataset.motion; localStorage.setItem('sp-motion', off ? 'off' : 'on'); showMotion(); });

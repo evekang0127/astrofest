@@ -1,0 +1,21 @@
+{
+ "name": "수행평가 알리미",
+ "short_name": "수행평가",
+ "lang": "ko",
+ "start_url": "./",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#ffffff",
+ "icons": [
+  {
+   "src": "icons/emblem-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/emblem-256.png",
+   "sizes": "256x256",
+   "type": "image/png"
+  }
+ ]
+}
