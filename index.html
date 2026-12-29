@@ -18,7 +18,7 @@
 <meta property="og:url" content="https://suhaeng-alimi.pages.dev/">
 <meta property="og:image" content="https://suhaeng-alimi.pages.dev/icons/emblem-256.png">
 <script src="theme.js?v=993121b0e5"></script>
-<link rel="stylesheet" href="style.css?v=f5753389ef">
+<link rel="stylesheet" href="style.css?v=fc678f1fec">
 </head>
 <body>
 <!-- 1. 로그인 전 화면 -->
@@ -154,8 +154,17 @@
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<!-- 날짜 위에 뜨는 유리 카드. 같은 내용을 목록에서 읽을 수 있어 화면 낭독기에는 숨긴다. -->
+<div class="peek" id="peek" aria-hidden="true"><div class="float"><i class="glass"></i><i class="rim"></i><div class="peek-body" id="peek-body"></div></div></div>
+<svg class="defs" width="0" height="0" aria-hidden="true"><filter id="liquid" primitiveUnits="objectBoundingBox" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+<feFlood flood-color="#808080" result="mid"/>
+<feFlood x="0" y="0" width=".05" height="1" flood-color="#ff8080" result="l"/><feFlood x=".95" y="0" width=".05" height="1" flood-color="#008080" result="r"/>
+<feMerge result="h"><feMergeNode in="mid"/><feMergeNode in="l"/><feMergeNode in="r"/></feMerge><feGaussianBlur in="h" stdDeviation=".018" edgeMode="duplicate" result="hs"/>
+<feFlood x="0" y="0" width="1" height=".07" flood-color="#80ff80" result="t"/><feFlood x="0" y=".93" width="1" height=".07" flood-color="#800080" result="d"/>
+<feMerge result="v"><feMergeNode in="mid"/><feMergeNode in="t"/><feMergeNode in="d"/></feMerge><feGaussianBlur in="v" stdDeviation=".018" edgeMode="duplicate" result="vs"/>
+<feDisplacementMap in="SourceGraphic" in2="hs" scale=".16" xChannelSelector="R" yChannelSelector="G" result="one"/><feDisplacementMap in="one" in2="vs" scale=".16" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 
 <script src="vendor/supabase-2.121.0.js" defer></script>
-<script type="module" src="app.js?v=13edfc799f"></script>
+<script type="module" src="app.js?v=5be1dfc2a2"></script>
 </body>
 </html>

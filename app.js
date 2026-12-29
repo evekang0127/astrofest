@@ -129,6 +129,7 @@ function calendar(key, list, clickable) {
 const subj = id => subjects.find(s => s.id === id) || {};
 const color = id => 'c' + Math.max(0, subjects.findIndex(s => s.id === id)) % 6;
 const canEdit = id => me.own.includes(id) || me.helper.includes(id);
+const timeText = iso => new Intl.DateTimeFormat('ko-KR', { timeZone:'Asia/Seoul', hour:'numeric', minute:'2-digit' }).format(new Date(iso));
 const target = a => subj(a.subject_id).grade + '학년 ' + (a.class_no ? a.class_no + '반' : '전체');
 const leftText = iso => dday(iso) === 0 ? '오늘' : dday(iso) + '일 남음';
 function mine() {
@@ -147,6 +148,7 @@ function render() {
   $('soon').hidden = soon.length < 2;
   $('soon').textContent = '3일 안에 수행평가가 ' + soon.length + '개 있습니다: ' + soon.map(a => subj(a.subject_id).name + '(' + leftText(a.due_at) + ')').join(', ');
   // 달력
+  hidePeek();
   $('month').textContent = monthTitle(month); $('month-now').hidden = month === todayKey().slice(0, 7);
   const focusDay = document.activeElement?.dataset?.day;
   $('cal').innerHTML = calendar(month, list, true);
@@ -211,6 +213,30 @@ document.querySelectorAll('header nav a').forEach(a => a.onclick = e => {
   e.preventDefault(); const to = $(a.hash.slice(1)), title = to.querySelector('h1,h2');
   morph('go', () => tag(a, 'pick'), () => { history.replaceState(null, '', a.hash); if (a.hash === '#schedule') scrollTo({ top:0, behavior:'instant' }); else to.scrollIntoView({ behavior:'instant' }); title.tabIndex = -1; title.focus({ preventScroll:true }); }, () => tag(title, 'pick'));
 });
+// 날짜에 마우스를 올리면 그날의 수행평가를 유리 카드로 띄운다.
+const peek = $('peek');
+if (navigator.userAgentData) root.dataset.lens = 'on';     // 가장자리 굴절은 크롬 계열만 그릴 수 있다
+function hidePeek() { peek.classList.remove('on'); }
+function showPeek(cell) {
+  const k = cell.dataset.day, on = mine().filter(a => dateKey(a.due_at) === k), was = peek.classList.contains('on');
+  $('peek-body').innerHTML = '<b class="peek-day">' + dayText(k) + '</b>' + (on.slice(0, 3).map(a => { const s = subj(a.subject_id);
+    return '<div class="peek-item"><span class="tag ' + color(a.subject_id) + '">' + esc(s.name) + '</span><b>' + esc(a.title) + '</b><span>' + esc(timeText(a.due_at)) + ', ' + esc(target(a)) + '</span>' + (a.detail ? '<p>' + esc(a.detail) + '</p>' : '') + '</div>'; }).join('')
+    || '<span class="peek-none">수행평가가 없습니다</span>') + (on.length > 3 ? '<span class="peek-none">외 ' + (on.length - 3) + '개</span>' : '');
+  peek.classList.toggle('small', !on.length);
+  const r = cell.getBoundingClientRect(), w = peek.offsetWidth, h = peek.offsetHeight, up = r.top - h - 6 > 76;
+  const x = Math.max(12, Math.min(root.clientWidth - w - 12, r.left + r.width / 2 - w / 2)), y = up ? r.top - h - 6 : Math.min(innerHeight - h - 12, r.bottom + 6);
+  if (!was) { peek.style.transition = 'none'; }
+  peek.style.translate = x + 'px ' + y + 'px';
+  peek.style.transformOrigin = (r.left + r.width / 2 - x) + 'px ' + (up ? '100%' : '0%');
+  if (!was) { peek.offsetWidth; peek.style.transition = ''; }
+  peek.classList.add('on');
+}
+$('cal').addEventListener('pointerover', e => { const c = e.target.closest('[data-day]'); if (e.pointerType !== 'mouse') return; if (c) showPeek(c); else hidePeek(); });
+$('cal').addEventListener('pointerleave', hidePeek);
+$('cal').addEventListener('focusin', e => { if (e.target.matches('[data-day]:focus-visible')) showPeek(e.target); });
+$('cal').addEventListener('focusout', hidePeek);
+addEventListener('scroll', hidePeek, { passive:true });
+addEventListener('keydown', e => { if (e.key === 'Escape') hidePeek(); });
 $('gate-month').textContent = monthTitle(month); $('gate-cal').innerHTML = calendar(month, [], false);
 
 // ===== 일정 등록·수정 =====

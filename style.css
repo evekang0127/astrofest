@@ -167,6 +167,31 @@ footer { background:var(--tint); border-top:1px solid var(--line); padding:28px 
 .modal-overlay.active { animation:dim .3s; } @keyframes dim { from { background-color:transparent; } }
 .link { border:0; background:none; min-height:0; padding:0; margin-left:12px; text-decoration:underline; cursor:pointer; }
 
+/* 유리 카드: 뒤를 흐리게 비추는 층(glass)과 빛이 휘는 테두리(rim)를 따로 겹친다.
+   겉 상자에 opacity나 filter를 주면 뒤 배경이 비치지 않으므로 층마다 따로 나타나게 한다. */
+.defs { position:absolute; }
+.peek { position:fixed; left:0; top:0; z-index:15; width:max-content; max-width:min(320px,calc(100vw - 24px)); min-width:260px; pointer-events:none; visibility:hidden; transform:scale(.55);
+  transition:translate .38s cubic-bezier(.2,.9,.25,1.08),transform .16s ease-in,visibility 0s .16s; }
+.peek.small { min-width:0; }
+.peek.on { visibility:visible; transform:none; transition:translate .38s cubic-bezier(.2,.9,.25,1.08),transform .5s cubic-bezier(.3,1.7,.5,1),visibility 0s; }
+.float { position:relative; border-radius:36px; }
+.peek.on .float { animation:bob 3.2s ease-in-out .5s infinite alternate; } @keyframes bob { to { transform:translateY(-6px); } }
+.glass,.rim { position:absolute; inset:0; border-radius:inherit; opacity:0; transition:opacity .16s; }
+.peek.on .glass,.peek.on .rim { opacity:1; }
+.glass { --g1:rgba(255,255,255,.62); --g2:rgba(205,226,247,.42); background:linear-gradient(145deg,var(--g1),var(--g2)); -webkit-backdrop-filter:blur(9px) saturate(1.6); backdrop-filter:blur(9px) saturate(1.6); box-shadow:0 18px 44px rgba(22,62,107,.24),0 3px 10px rgba(22,62,107,.12); }
+.rim { box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),inset 2px 3px 5px rgba(255,255,255,.95),inset -3px -4px 9px rgba(255,255,255,.6),inset 0 0 22px rgba(120,170,220,.28),0 0 0 .5px rgba(31,92,158,.32); }
+[data-lens=on] .rim::before { content:''; position:absolute; inset:0; border-radius:inherit; padding:13px; backdrop-filter:url(#liquid) blur(.6px); mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0); }
+[data-theme=dark] .glass { --g1:rgba(58,82,108,.6); --g2:rgba(24,38,54,.5); box-shadow:0 18px 44px rgba(0,0,0,.5); }
+[data-theme=dark] .rim { box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),inset 2px 3px 5px rgba(255,255,255,.28),inset -3px -4px 9px rgba(255,255,255,.1),0 0 0 .5px rgba(0,0,0,.5); }
+.peek-body { position:relative; display:flex; flex-direction:column; gap:12px; padding:20px 24px; border-radius:inherit; opacity:0; transition:opacity .16s; }
+.peek.on .peek-body { opacity:1; } .peek.small .peek-body { gap:2px; padding:14px 24px; text-align:center; }
+.peek-day { font-size:19px; } .peek-none { font-size:16px; }
+.peek-item { display:flex; flex-direction:column; align-items:flex-start; gap:2px; font-size:16px; } .peek-item b { font-size:18px; margin-top:4px; overflow-wrap:anywhere; }
+.peek-item p { white-space:pre-line; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { .glass { background:var(--sheet); } }
+@media (prefers-reduced-transparency:reduce) { .glass { background:var(--sheet); } }
+[data-motion=off] :is(.peek,.float,.glass,.rim,.peek-body) { animation:none; transition:none; }
+
 /* 모핑: 이름이 같은 두 요소 사이를 브라우저가 이어 준다 */
 @media (prefers-reduced-motion:no-preference) { @view-transition { navigation:auto; } }
 :root[data-vt=cal],:root[data-vt=list],:root[data-vt=pop] { view-transition-name:none; }
