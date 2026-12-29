@@ -1,11 +1,11 @@
 {
- "name": "수행평가 알리미",
- "short_name": "수행평가",
+ "name": "DSA 대신 알라미",
+ "short_name": "DSA",
  "lang": "ko",
  "start_url": "./",
  "display": "standalone",
  "background_color": "#ffffff",
- "theme_color": "#ffffff",
+ "theme_color": "#00483b",
  "icons": [
   {
    "src": "icons/emblem-192.png",

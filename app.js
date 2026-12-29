@@ -149,7 +149,6 @@ let nextDue = null, slides = [], slide = 0, reqView = 'all';
 function renderHero() {
   if (slide >= slides.length) slide = 0;
   const n = slides[slide], d = n && dday(n.due_at), name = n && subj(n.subject_id).name;
-  $('hero').className = 'hero' + (n ? ' ' + color(n.subject_id) : '');
   $('hero-title').textContent = !n ? '예정된 수행평가가 없습니다' : d === 0 ? '오늘 ' + name + ' 수행평가가 있습니다' : name + ' 수행평가까지 ' + d + '일';
   $('hero-sub').textContent = n ? n.title + ', ' + whenText(n.due_at) + ', ' + target(n) : me.admin && !subjects.length ? '아래 선생님 관리에서 선생님을 등록하면 일정을 올릴 수 있습니다.' : '선생님이 일정을 올리면 여기에 표시됩니다.';
   $('hero-go').hidden = !n; if (n) { $('hero-go').href = '#day/' + dateKey(n.due_at); $('hero-go').dataset.go = dateKey(n.due_at); }
@@ -221,7 +220,7 @@ function renderManage() {
 // full: 날짜 페이지의 큰 카드. 목록 카드는 제목을 누르면 그 날짜 페이지로 간다.
 function card(a, full) {
   const s = subj(a.subject_id), past = new Date(a.due_at) < Date.now(), left = dday(a.due_at), who = esc(s.teacher_name) + ' 선생님' + (a.posted_role === 'helper' ? ' (일정 도우미가 등록)' : '');
-  return '<article class="card task ' + color(a.subject_id) + (full ? ' full' : '') + '" data-card="' + a.id + '"><div class="card-top"><span class="sj"><span class="badge">' + icon(kind(a.subject_id)) + '</span>' + esc(s.name) + '</span><span class="left' + (!past && left <= 3 ? ' soon' : '') + '">' + (past ? '종료' : leftText(a.due_at)) + '</span></div>'
+  return '<article class="card task ' + color(a.subject_id) + (full ? ' full' : '') + '" data-card="' + a.id + '"><div class="card-top"><span class="sj"><span class="badge">' + icon(kind(a.subject_id)) + '</span>' + esc(s.name) + '</span><span class="left' + (past ? '' : left === 0 ? ' today' : left <= 3 ? ' soon' : '') + '">' + (past ? '종료' : leftText(a.due_at)) + '</span></div>'
     + (full ? '<h2>' + esc(a.title) + '</h2>' : '<h4><a href="#day/' + dateKey(a.due_at) + '" data-go="' + dateKey(a.due_at) + '">' + esc(a.title) + '</a></h4>')
     + '<ul class="facts"><li class="when">' + icon('clock') + esc(full ? timeText(a.due_at) : whenText(a.due_at)) + '</li><li>' + icon('group') + esc(target(a)) + '</li><li>' + icon('user') + who + '</li></ul>'
     + (a.detail ? '<p>' + esc(a.detail) + '</p>' : full ? '<p class="none">선생님이 적은 안내가 아직 없습니다.</p>' : '') + '<div class="ops">'

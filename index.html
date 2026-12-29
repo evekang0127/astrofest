@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://kqwpvdyitmvtthgfywvs.supabase.co; base-uri 'none'; form-action 'none'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>수행평가 알리미</title>
+<title>DSA | 대신 알라미 - 수행평가 알림</title>
 <meta name="description" content="우리 학교 수행평가 일정을 달력으로 확인하는 사이트">
 <link rel="icon" type="image/png" sizes="64x64" href="icons/emblem-64.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/emblem-192.png">
@@ -13,17 +13,17 @@
 <link rel="manifest" href="site.webmanifest">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
-<meta property="og:title" content="수행평가 알리미">
+<meta property="og:title" content="DSA | 대신 알라미 - 수행평가 알림">
 <meta property="og:description" content="우리 학교 수행평가 일정을 달력으로 확인하는 사이트">
 <meta property="og:url" content="https://suhaeng-alimi.pages.dev/">
 <meta property="og:image" content="https://suhaeng-alimi.pages.dev/icons/emblem-256.png">
 <script src="theme.js?v=993121b0e5"></script>
-<link rel="stylesheet" href="style.css?v=40d68bfc31">
+<link rel="stylesheet" href="style.css?v=b287c240e7">
 </head>
 <body>
 <!-- 1. 로그인 전 화면 -->
 <main class="gate" id="gate">
-  <div class="wrap gate-top"><span class="brand">수행평가 알리미</span><label class="mode"><span>화면</span><select data-mode aria-label="화면 색"><option value="light">라이트</option><option value="dark">다크</option><option value="system">기기 설정</option></select></label></div>
+  <div class="wrap gate-top"><span class="brand"><span class="name"><b>DSA</b><small>DaeShin Alamie</small></span></span><label class="mode"><span>화면</span><select data-mode aria-label="화면 색"><option value="light">라이트</option><option value="dark">다크</option><option value="system">기기 설정</option></select></label></div>
   <div class="wrap gate-main">
     <div class="gate-text">
       <img class="emblem" src="icons/emblem-256.png" width="112" height="112" alt="대전대신고등학교 마크">
@@ -33,7 +33,7 @@
       <button class="btn btn-primary" id="login-btn" disabled>불러오는 중…</button>
       <p class="made">학생이 만든 서비스입니다.</p>
     </div>
-    <div class="gate-cal" aria-hidden="true"><div class="cal-head"><h2 id="gate-month"></h2></div><div class="cal" id="gate-cal"></div></div>
+    <div class="gate-cal" aria-hidden="true"><div class="cal-head"><h2 id="gate-month"></h2></div><div class="cal" id="gate-cal"></div><p class="slogan">오늘의 수행평가를 한눈에 <b>DaeShin Alamie</b></p></div>
   </div>
   <dl class="wrap roles">
     <div><dt>학생</dt><dd>우리 학년과 반의 일정을 확인합니다.</dd></div>
@@ -47,7 +47,7 @@
 <div id="app" hidden>
 <header>
   <div class="wrap">
-    <a class="brand" href="#hero" data-nav><img src="icons/emblem-192.png" width="38" height="38" alt="">수행평가 알리미</a>
+    <a class="brand" href="#hero" data-nav><img src="icons/emblem-192.png" width="38" height="38" alt=""><span class="name"><b>DSA</b><small>DaeShin Alamie</small></span></a>
     <nav aria-label="메뉴">
       <a href="#schedule" data-nav>일정</a>
       <a href="#tasks" data-nav>수행평가</a>
@@ -68,6 +68,7 @@
       <a class="btn" id="hero-go" hidden>자세히 보기<span class="go"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></a>
     </div>
     <div class="hero-art" id="hero-art" aria-hidden="true"></div>
+    <p class="slogan">오늘의 수행평가를 한눈에 <b>DaeShin Alamie</b></p>
     <div class="hero-ctl" id="hero-ctl" hidden>
       <span id="hero-no"></span><span class="bar"><i id="hero-bar"></i></span><span id="hero-all"></span>
       <button class="rnd" id="hero-pause" aria-label="자동 넘김 멈추기"><svg class="ico" aria-hidden="true"><use href="#i-pause"/></svg></button>
@@ -258,6 +259,6 @@
 <feDisplacementMap in="SourceGraphic" in2="hs" scale=".16" xChannelSelector="R" yChannelSelector="G" result="one"/><feDisplacementMap in="one" in2="vs" scale=".16" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 
 <script src="vendor/supabase-2.121.0.js" defer></script>
-<script type="module" src="app.js?v=e1d231fc29"></script>
+<script type="module" src="app.js?v=f2ff38dbcf"></script>
 </body>
 </html>
