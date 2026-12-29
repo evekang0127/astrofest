@@ -8,7 +8,7 @@ const sb = createClient(SB_URL, SB_KEY);
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let me = null, subjects = [], items = [], helpers = [], staff = [], view = 'next', editing = null;
+let me = null, subjects = [], items = [], helpers = [], staff = [], notes = [], view = 'next', editing = null;
 
 // ===== 날짜 (항상 한국 시간) =====
 const kst = iso => new Date(new Date(iso).getTime() + 9*3600e3).toISOString();      // 2027-03-02T09:00...
@@ -70,7 +70,7 @@ $('login-btn').onclick = async () => {
 $('logout-btn').onclick = async () => { await sb.auth.signOut(); morph('page', tagApp, () => { clearAll(); showGate(); }, tagGate); };
 const tagGate = () => { tag($('gate-cal'), 'cal'); tag(document.querySelector('.gate h1'), 'hero'); };
 const tagApp = () => { tag($('cal'), 'cal'); tag($('hero-title'), 'hero'); };
-function clearAll() { me = null; items = subjects = helpers = staff = []; localStorage.removeItem('sp-last'); $('cards').innerHTML = $('cal').innerHTML = $('subjects').innerHTML = $('staff-list').innerHTML = ''; }
+function clearAll() { me = null; items = subjects = helpers = staff = notes = []; localStorage.removeItem('sp-last'); $('cards').innerHTML = $('cal').innerHTML = $('subjects').innerHTML = $('staff-list').innerHTML = $('guest-list').innerHTML = $('guest-text').value = ''; }
 
 // 학교 공용 PC 대비: 선생님·도우미·관리자는 30분 동안 쓰지 않으면 자동 로그아웃한다.
 const IDLE = 30 * 60e3;
@@ -95,11 +95,12 @@ async function start() {
 }
 async function load() {
   const who = await run(sb.rpc('sp_me')); me = who;
-  [subjects, items, helpers, staff] = await Promise.all([
+  [subjects, items, helpers, staff, notes] = await Promise.all([
     run(sb.from('sp_subjects').select('id,name,grade,teacher_name').order('grade').order('name')),
     run(sb.from('sp_assessments').select('id,subject_id,title,detail,class_no,due_at,posted_role').gte('due_at', new Date(Date.now() - 180*864e5).toISOString()).order('due_at')),
     me.teacher ? run(sb.from('sp_helpers').select('id,subject_id,email').order('email')) : [],
     me.admin ? run(sb.from('sp_staff').select('email,name,is_teacher,is_admin').order('name')) : [],
+    me.teacher || me.admin ? run(sb.from('sp_guestbook').select('id,author_email,message,created_at').order('created_at', { ascending:false }).limit(200)) : [],
   ]);
   render(); renderManage();
 }
@@ -161,12 +162,13 @@ function render() {
     || '<div class="empty-box">' + (q ? '검색 결과가 없습니다. 다른 과목이나 제목으로 찾아보세요.' : picked ? '이날은 수행평가가 없습니다.' : view === 'next' ? '예정된 수행평가가 없습니다.' : '지난 수행평가가 없습니다.') + '</div>';
   // 권한별 메뉴
   $('add-btn').hidden = !(me.own.length || me.helper.length);
-  document.querySelector('header nav').hidden = !me.teacher && !me.admin;
   $('manage').hidden = $('nav-manage').hidden = !me.teacher;
   $('staff').hidden = $('nav-staff').hidden = !me.admin;
 }
 // 관리 화면은 입력 중인 글이 지워지지 않도록 자료가 바뀔 때만 다시 그린다.
 function renderManage() {
+  $('guest-list').hidden = !me.teacher && !me.admin;
+  $('guest-list').innerHTML = notes.map(n => '<article class="card"><p>' + esc(n.message) + '</p><div class="by">' + esc(n.author_email) + '<br>' + esc(whenText(n.created_at)) + '</div>' + (me.admin ? '<div class="ops"><button class="btn btn-sm btn-danger" data-do="guest-del" data-id="' + n.id + '">글 삭제</button></div>' : '') + '</article>').join('') || '<div class="empty-box">아직 남긴 글이 없습니다.</div>';
   $('subjects').innerHTML = subjects.filter(s => me.own.includes(s.id)).map(subjectBox).join('') || '<div class="empty-box">아직 추가한 과목이 없습니다.</div>';
   $('staff-list').innerHTML = staff.map(s => '<div class="person"><span><b>' + esc(s.name) + '</b> ' + esc(s.email) + '</span>' + (s.is_admin ? '<span class="who">관리자</span>' : '<button class="btn btn-sm btn-danger" data-do="staff-del" data-id="' + esc(s.email) + '">삭제</button>') + '</div>').join('');
 }
@@ -240,12 +242,14 @@ document.addEventListener('click', e => {
   if (b.dataset.do === 'del') ask('"' + a.title + '" 일정을 삭제할까요?', '일정 삭제', () => act(b, () => change(sb.from('sp_assessments').delete().eq('id', id)), '일정을 삭제했습니다'));
   if (b.dataset.do === 'subject-del') { const n = items.filter(x => x.subject_id === id).length; ask(subj(id).name + ' 과목을 삭제할까요? 등록된 일정 ' + n + '개와 도우미 지정도 함께 삭제됩니다.', '과목 삭제', () => act(b, () => change(sb.from('sp_subjects').delete().eq('id', id)), '과목을 삭제했습니다')); }
   if (b.dataset.do === 'helper-del') act(b, () => change(sb.from('sp_helpers').delete().eq('id', id)), '도우미를 해제했습니다');
+  if (b.dataset.do === 'guest-del') ask('이 방명록 글을 삭제할까요?', '글 삭제', () => act(b, () => change(sb.from('sp_guestbook').delete().eq('id', id)), '글을 삭제했습니다'));
   if (b.dataset.do === 'staff-del') ask(id + ' 선생님을 명단에서 삭제할까요?', '선생님 삭제', () => act(b, () => run(sb.from('sp_staff').delete().eq('email', id)), '선생님을 삭제했습니다'));
 });
 document.addEventListener('submit', e => {
   const f = e.target, btn = f.querySelector('button:not([type])');
   if (f.dataset.helper) { e.preventDefault(); const email = f.querySelector('input').value.trim().toLowerCase();
     act(btn, async () => { try { await run(sb.from('sp_helpers').insert({ subject_id: f.dataset.helper, email })); } catch (x) { throw x.code === '42501' ? { code:'domain' } : x; } }, '도우미를 지정했습니다'); }
+  if (f.id === 'guest-form') { e.preventDefault(); const message = $('guest-text').value.trim(); if (!message) return toast('내용을 입력하세요.'); act(btn, async () => { await run(sb.from('sp_guestbook').insert({ message })); f.reset(); }, '방명록을 남겼습니다'); }
   if (f.id === 'subject-form') { e.preventDefault(); act(btn, async () => { await run(sb.from('sp_subjects').insert({ name: $('subject-name').value.trim(), grade: Number($('subject-grade').value) })); f.reset(); }, '과목을 추가했습니다'); }
   if (f.id === 'staff-form') { e.preventDefault(); act(btn, async () => { await run(sb.from('sp_staff').insert({ email: $('staff-email').value.trim().toLowerCase(), name: $('staff-name').value.trim() })); f.reset(); }, '선생님을 등록했습니다'); }
 });

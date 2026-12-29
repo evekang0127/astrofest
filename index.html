@@ -9,7 +9,7 @@
 <meta name="description" content="우리 학교 수행평가 일정을 달력으로 확인하는 사이트">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23a9cfef'/%3E%3Cpath d='M8 17l5 5 11-12' fill='none' stroke='%231c3957' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <script src="theme.js?v=993121b0e5"></script>
-<link rel="stylesheet" href="style.css?v=a571e93633">
+<link rel="stylesheet" href="style.css?v=d1c72afe7a">
 </head>
 <body>
 <!-- 배경: 천천히 떠다니는 달력 칸 -->
@@ -39,6 +39,7 @@
     <span class="brand">수행평가 알리미</span>
     <nav aria-label="메뉴">
       <a href="#schedule">일정</a>
+      <a href="#guestbook">방명록</a>
       <a href="#manage" id="nav-manage" hidden>내 과목</a>
       <a href="#staff" id="nav-staff" hidden>선생님 관리</a>
     </nav>
@@ -78,6 +79,18 @@
     </div>
   </div>
 </main>
+
+<section class="manage" id="guestbook">
+  <div class="wrap">
+    <h2>방명록</h2>
+    <p>남긴 글은 선생님과 관리자만 볼 수 있습니다. 쓴 사람의 학교 이메일도 함께 전달됩니다.</p>
+    <form id="guest-form">
+      <textarea id="guest-text" maxlength="500" required placeholder="선생님께 전할 말이나 사이트에 바라는 점" aria-label="방명록 내용"></textarea>
+      <button class="btn btn-primary">방명록 남기기</button>
+    </form>
+    <div class="notes" id="guest-list" hidden></div>
+  </div>
+</section>
 
 <section class="manage" id="manage" hidden>
   <div class="wrap">
@@ -134,6 +147,6 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="vendor/supabase-2.121.0.js" defer></script>
-<script type="module" src="app.js?v=583b945ee3"></script>
+<script type="module" src="app.js?v=093a6e5233"></script>
 </body>
 </html>
